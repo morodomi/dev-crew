@@ -5,11 +5,11 @@ phase: DONE
 complexity: standard
 test_count: 17
 risk_level: medium
-retro_status: captured
+retro_status: resolved
 codex_session_id: "01a1cd91-7447-7b03-9314-59c2d3792eb4"
 plan_file: /Users/morodomi/.claude/plans/sparkling-dreaming-bengio.md
 created: 2026-11-12 11:38
-updated: 2026-11-12 13:02
+updated: 2026-12-03 10:01
 ---
 
 # codify-landing
@@ -357,3 +357,17 @@ Evidence: (orchestrate が自動記入)
 
 - **設問**: 今回の手戻りは、過去のどの cycle doc を最初に読んでいれば防げたか
 - **回答**: docs/cycles/20260910_1312_retro-insight-ledger.md（Insight 5「二次検証の独立性は言語でなく期待値の出所で決まる」。今回 rules/agent-prompts.md に着地させたばかりの条項で、TC-10 に当てていれば Insight 1 の手戻りは防げた）
+
+## Codify Decisions
+
+### Insight 1
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: cycle-scoped
+- **Reason**: 20260910_1312 #5（rules/agent-prompts.md の「二次検証の独立性は期待値の出所で決まる」）と 20260717_1126 #1（別の実装を使わせる）の再発。出所の違う別の実装で数えても、節や見出しの切り方が同じなら同じ欠陥まで一致した。既存の条項に統合し、2 点を足す。別の実装は読み方（節・見出しの切り方）まで独立させること。件数が食い違ったら、算術の仮説で閉じず、片側にだけある ID を列挙して原文で確かめること。重複として no-codify にしないのは、既存の条項に従っても防げなかったから
+- **Decided**: 2026-12-03 10:01
+
+### Insight 2
+- **Decision**: no-codify
+- **Reason**: rules に消した名前を書いたことは、negative sweep のテスト（test-codex-mode-removed.sh）が全体の実行で機械的に落とした。手戻りは 1 回の書き直しで済んだ。仕組みが働いた例なので、文面は足さない
+- **Decided**: 2026-12-03 10:01
