@@ -36,7 +36,7 @@ template / skill docs だけでなく、自 cycle の Verification 実行でも 
 - **共通 (全 project type)**: Verification に書く script 呼び出しは「usage を実測」（ヘッダコメント / --help / 実行）で確認してから記載する。引数契約を名前から推測しない (cycle 20260702_1200 #3)
 - **gate 強化 cycle**: 「gate ロジックの強化」と「全 caller が強化 gate を呼ぶ（全 caller pin）」を分離して両方 pin する。前者だけでは dead な防御になる。全モード契約テスト pin を『順序』だけでなく『gate 呼び出しの存在』にも適用する（real-path invocation の gate 版） (docs/cycles/20260717_1126_approval-reorder.md #2)
 - **削除 cycle**: 「X は誰からも呼ばれていないから削除する」と言う cycle は、代替物にも同じ問いを返す。Verification に「代替物の caller を実測で示す」項目を置く（削除した staleness hook の代替の契約テストも、どこからも呼ばれていなかった） (20260906_1120 #3)
-- **判定・検証系 script の導入 cycle**: Verification に「本 cycle の該当フェーズ自身で新機構を実走する」を含める。合成 fixture では出ない実データ形状（legacy キー混入、reviewer 出力の揺れ）を導入 cycle 内で踏める (20260903_1130 #4)
+- **判定・検証系 script の導入 cycle**: Verification に「本 cycle の該当フェーズ自身で新機構を実走する」を含める。合成 fixture では出ない実データ形状（legacy キー混入、reviewer 出力の揺れ）を導入 cycle 内で踏める。自由に書かれてきた既存の文書（plan、Cycle doc）を読む gate は、Verification を待たず RED の前に、試作の読み方か grep を実物の集まり（docs/cycles、plan のフォルダ）に当て、BLOCK になる割合と書き方の揺れを数えて、揺れを Test List に入れる (20260903_1130 #4、20261119_1323 #1。Verification での実走では、揺れが REVIEW まで見つからなかった)
 
 ## Evidence 記録
 

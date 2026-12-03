@@ -5,12 +5,12 @@ phase: DONE
 complexity: standard
 test_count: 16
 risk_level: medium
-retro_status: captured
+retro_status: resolved
 codex_session_id: "01a1eeeb-b2d6-79f0-87c7-a583d4a7dc25"
 plan_file: /Users/morodomi/.claude/plans/sparkling-dreaming-bengio.md
 issue: 295
 created: 2026-11-18 23:04
-updated: 2026-11-19 10:02
+updated: 2026-12-03 10:01
 ---
 
 # pre-red-gate の実行記録を pre-commit-gate で要求し、orchestrate の SKILL.md に gate を書く（#295）
@@ -405,3 +405,23 @@ Format for each phase entry (**strict, required by pre-commit-gate.sh**):
 
 - **設問**: 今回の手戻りは、過去のどの cycle doc を最初に読んでいれば防げたか
 - **回答**: docs/cycles/20261015_1750_codify-auto-run-stop.md
+
+## Codify Decisions
+
+### Insight 1
+- **Decision**: no-codify
+- **Reason**: rules/shell-scripts.md の 2 つの条項がすでに覆っている。「流用元の潜在欠陥も引き継ぐ」（20261015_1750 #2）と「fence の内側を境界にしない」（20261020_0955 #3）。今回は承認前の Codex plan review が BLOCK し、実装より前に止まった。流用元の欠陥は #302 で追う
+- **Decided**: 2026-12-03 10:01
+
+### Insight 2
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: file-scoped
+- **Paths**: scripts/**
+- **Reason**: 次の cycle（20261119_1323 #3）で、全角空白だけの値が C ロケールで通る欠陥が再発した（2 回目）。rules/shell-scripts.md に 1 条で足す
+  - 後ろに自由な注記を許す書式では、「空の値 + 注記」と「全角空白（U+3000）や U+00A0 だけの値」を負例に入れる
+  - 多バイトの空白を先に除いてから `[[:space:]]` を除き、C と UTF-8 の両ロケールでテストする
+  - 値の境界は最初の区切りで決める
+  - fence は開いた文字と同じ文字で閉じる
+  - 人がコピーして流すコマンドは、パスを `printf %q` で出す
+- **Decided**: 2026-12-03 10:01

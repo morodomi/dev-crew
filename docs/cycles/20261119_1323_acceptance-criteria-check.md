@@ -5,11 +5,11 @@ phase: DONE
 complexity: standard
 test_count: 14
 risk_level: medium
-retro_status: captured
+retro_status: resolved
 codex_session_id: "01a1f1fa-1294-7b70-a04d-48a86f524533"
 plan_file: /Users/morodomi/.claude/plans/sparkling-dreaming-bengio.md
 created: 2026-11-19 13:23
-updated: 2026-11-19 14:30
+updated: 2026-12-03 10:01
 ---
 
 # 受け入れ条件ごとに「確かめ方」を決めてから承認する（フロー見直し 手順 2 の最小版、#277）と v2.25.0
@@ -399,3 +399,27 @@ Format for each phase entry (**strict, required by pre-commit-gate.sh**):
 
 - **設問**: 今回の手戻りは、過去のどの cycle doc を最初に読んでいれば防げたか
 - **回答**: docs/cycles/20261118_2304_pre-red-gate-record.md
+
+## Codify Decisions
+
+### Insight 1
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: cycle-scoped
+- **Reason**: rules/integration-verification.md の「判定・検証系 script の導入 cycle は新機構を実走する」（20260903_1130 #4）と同じ教訓の再発。既存の条項は実走を Verification（GREEN の後）に置いており、今回は REVIEW で初めて実物の揺れが見つかった。その条項に統合して時点を前に出す。自由に書かれてきた既存の文書（plan、Cycle doc）を読む gate は、RED の前に、試作の読み方か grep を実物の集まりに当てる。BLOCK になる割合と書き方の揺れを数え、揺れは Test List に入れる
+- **Decided**: 2026-12-03 10:01
+
+### Insight 2
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: file-scoped
+- **Paths**: scripts/**
+- **Reason**: rules/shell-scripts.md の「既存の gate X と同じ検査は X のコードから写す」（20261104_1025 #2）を、1 本の gate の中に当てはめた版。その条項に統合する。同じ識別子を 2 か所で読むときは、トークンの正規表現を 1 つ決めて両方で使う。テストには、実物にある `-` や `.` を含む ID と、短い ID の前方一致になる ID を入れる
+- **Decided**: 2026-12-03 10:01
+
+### Insight 3
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: cycle-scoped
+- **Reason**: 20261118_2304 #2 で直した欠陥（全角空白、C ロケール）が、次の cycle で再発した。具体的な負例は、20261118_2304 #2 の決定で rules/shell-scripts.md に入れる。こちらは rules/plan-discipline.md に足す。前の cycle の REVIEW で直した型（ロケール、fence、空白）を持つ処理を新しく書くときは、その直しを設計の文だけでなく Test List の項目（ロケールの組み合わせなど）として写す
+- **Decided**: 2026-12-03 10:01
