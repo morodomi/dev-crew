@@ -3,11 +3,11 @@
 # TC-01: Cycle doc template has codex_session_id in frontmatter
 # TC-02: sync-plan.md Frontmatter Initialization has codex_session_id
 # TC-03: orchestrate/reference.md Session Management mentions codex_session_id
-# TC-04: orchestrate/reference.md Session Management states orchestrate does not resume (resume しない)
-# TC-08: steps-teams.md REVIEW section has session-id or fallback pattern
-# TC-09: steps-subagent.md REVIEW section has session-id or fallback pattern
 # TC-10: CLAUDE.md records codex_session_id
 # TC-11: reference.md has Session Management section
+#
+# 旧 TC-04・TC-08・TC-09（reference.md の Session Management と両 REVIEW 節の「resume しない」）は
+# tests/test-adversarial-review.sh の TC-09e・TC-07b に一本化した（REVIEW の契約の重複を外す、#270）
 
 set -euo pipefail
 
@@ -46,35 +46,6 @@ if echo "$session_section" | grep -q 'codex_session_id'; then
   pass "Session Management mentions codex_session_id"
 else
   fail "Session Management does not mention codex_session_id"
-fi
-
-# TC-04: orchestrate/reference.md Session Management states orchestrate does not resume
-echo ""
-echo "TC-04: orchestrate/reference.md Session Management states resume しない"
-if echo "$session_section" | grep -qF 'resume しない'; then
-  pass "Session Management states resume しない"
-else
-  fail "Session Management does not state resume しない"
-fi
-
-# TC-08: steps-teams.md REVIEW section は codex_session_id で resume せず、新しいセッションでレビューする（実装者の自己レビュー防止）
-echo ""
-echo "TC-08: steps-teams.md REVIEW uses a new session (no resume), pointing at the exception"
-review_section=$(sed -n '/^### REVIEW/,/^### Phase Summary/p' "$BASE_DIR/skills/orchestrate/steps-teams.md" | sed '$d')
-if echo "$review_section" | grep -q '`resume` しない' && ! echo "$review_section" | grep -q 'codex exec .*resume'; then
-  pass "steps-teams.md REVIEW states the new-session exception"
-else
-  fail "steps-teams.md REVIEW missing the new-session exception"
-fi
-
-# TC-09: steps-subagent.md REVIEW section も同じ（新しいセッション）
-echo ""
-echo "TC-09: steps-subagent.md REVIEW uses a new session (no resume), pointing at the exception"
-review_section_sub=$(sed -n '/^### REVIEW/,/^### Phase Summary/p' "$BASE_DIR/skills/orchestrate/steps-subagent.md" | sed '$d')
-if echo "$review_section_sub" | grep -q '`resume` しない' && ! echo "$review_section_sub" | grep -q 'codex exec .*resume'; then
-  pass "steps-subagent.md REVIEW states the new-session exception"
-else
-  fail "steps-subagent.md REVIEW missing the new-session exception"
 fi
 
 # TC-10: CLAUDE.md records codex_session_id

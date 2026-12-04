@@ -1,6 +1,7 @@
 #!/bin/bash
 # test-codex-delegation-interface.sh - Codex delegation interface + competitive review validation
-# Phase 11.2 + 11.3 (TC-02 / TC-05 removed together with the RED/GREEN Codex delegation)
+# Phase 11.2 + 11.3 (TC-02 / TC-05 removed together with the RED/GREEN Codex delegation;
+# TC-07 / TC-10 moved to tests/test-adversarial-review.sh, #270)
 
 set -euo pipefail
 
@@ -73,16 +74,8 @@ review_sec() {
 REVIEW_SEC_SUB=$(review_sec "$STEPS_SUB")
 REVIEW_SEC_TEAMS=$(review_sec "$STEPS_TEAMS")
 
-echo "TC-07: steps-subagent.md / steps-teams.md REVIEW sections run Codex as the adversarial reviewer (read-only, new session)"
-if [ -n "$REVIEW_SEC_SUB" ] && [ -n "$REVIEW_SEC_TEAMS" ] && \
-   grep -qF 'codex exec --sandbox read-only' <<< "$REVIEW_SEC_SUB" && \
-   grep -qF '敵対的レビュー' <<< "$REVIEW_SEC_SUB" && \
-   grep -qF 'codex exec --sandbox read-only' <<< "$REVIEW_SEC_TEAMS" && \
-   grep -qF '敵対的レビュー' <<< "$REVIEW_SEC_TEAMS"; then
-  pass "steps-subagent.md / steps-teams.md REVIEW run Codex as the adversarial reviewer"
-else
-  fail "steps-subagent.md / steps-teams.md REVIEW missing Codex adversarial review"
-fi
+# 旧 TC-07（両 REVIEW 節の read-only の Codex 呼び出し）と旧 TC-10（adversarial-review.md への参照と 3 区分）は
+# tests/test-adversarial-review.sh の TC-07b・TC-06・TC-04 に一本化した（REVIEW の契約の重複を外す、#270）
 
 echo "TC-08: steps-subagent.md / steps-teams.md do NOT contain 'supplementary'"
 if grep -qi 'supplementary' "$STEPS_SUB" "$STEPS_TEAMS"; then
@@ -96,17 +89,6 @@ if grep -qi 'advisory' "$STEPS_TEAMS"; then
   fail "steps-teams.md still contains 'advisory'"
 else
   pass "steps-teams.md does not contain 'advisory'"
-fi
-
-echo "TC-10: findings are triaged into 直す / 人間に戻す / 記録のみ (adversarial-review.md referenced from both REVIEW sections)"
-if [ -n "$REVIEW_SEC_SUB" ] && grep -qF 'adversarial-review.md' <<< "$REVIEW_SEC_SUB" && \
-   [ -n "$REVIEW_SEC_TEAMS" ] && grep -qF 'adversarial-review.md' <<< "$REVIEW_SEC_TEAMS" && \
-   grep -q '直す' "$BASE_DIR/skills/orchestrate/adversarial-review.md" && \
-   grep -q '人間に戻す' "$BASE_DIR/skills/orchestrate/adversarial-review.md" && \
-   grep -q '記録のみ' "$BASE_DIR/skills/orchestrate/adversarial-review.md"; then
-  pass "findings triage categories defined and referenced"
-else
-  fail "steps-subagent.md / steps-teams.md / adversarial-review.md missing findings triage"
 fi
 
 echo "TC-11: REVIEW sections have the 人間に戻す hand-off, and SKILL.md Block 2e still records DISCOVERED"
