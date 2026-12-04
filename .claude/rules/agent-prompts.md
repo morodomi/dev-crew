@@ -18,7 +18,7 @@ architect や subagent へ委譲する際のプロンプト設計規律。scope 
 - 影響範囲に agents/*.md が含まれる場合は個別ファイル名を列挙する
 - scope が確定したら Files list を verbatim でコピー & paste して伝達する
 - 委譲 prompt の「完了時の義務」に、フェーズ記録（Progress Log 見出し・frontmatter updated）の timestamp を date "+%Y-%m-%d %H:%M" の実測値で記録する契約を明記する。LLM は実測なしでは「もっともらしい時刻」を推定生成する。updated は gate の選択キーであり逆行・未来値は決定性を汚染する (cycle 20260706_1216 #3)
-- 委譲 prompt テンプレートに、委譲 worker のフェーズ完了マーカー（`<PHASE> ... Phase completed`）を gate が読める形で Progress Log に記録する義務を必須項目化する。sync-plan 相当を代行する場合の SYNC-PLAN 完了マーカー欠落は pre-red-gate を BLOCK し得る（2 回再発 → 2-strike で自動契約化） (docs/cycles/20260717_1126_approval-reorder.md #4)
+- 委譲 prompt テンプレートに、委譲 worker のフェーズ完了マーカー（`<PHASE> ... Phase completed`）を gate が読める形で Progress Log に記録する義務を必須項目化する。sync-plan 相当を代行する場合の SYNC-PLAN 完了マーカー欠落は pre-red-gate を BLOCK し得る（2 回再発 → 2-strike で自動契約化） (docs/cycles/20260717_1126_approval-reorder.md #4)。SYNC-PLAN の分は自動契約化が済んだ: sync-plan エージェントの定義（Step 4）と PdM のテンプレートが完了記録を書き、tests/test-pre-red-gate.sh の TC-R16 が両方の文面を gate に通して固定している（docs/cycles/20261027_1750_sync-plan-completion-marker.md）。ほかのフェーズの完了マーカーは散文のまま
 - timestamp 契約（cycle 20260706_1216 #3）を「委譲 prompt」から「Progress Log 追記全般（orchestrator 自身の追記を含む）」へ拡張する。timestamp は `date "+%Y-%m-%d %H:%M"` で実測し、その値を Edit で書く（推定した時刻を書かない） (docs/cycles/20260721_1503_rules-load-trigger-reclassification.md #2)
 - 二次検証者（独立再計算・MATCH 主張）には一次と異なる実装（別言語/別ツール）を使わせる。検証者が被検証者の実装を流用すると同一バグを再現して false MATCH を出す (docs/cycles/20260717_1126_approval-reorder.md #1)
 - worker に守らせたい形は「移す」「合わせる」のような動詞でなく、正例の literal と衝突解決順（新契約 > 既存の周辺慣行）で書く。worker の style-matching は新契約の導入時に最大の敵になる。例: Test List の遷移は「項目を DONE の見出しの下へ移し `[x]` にする。見出しと節の並びは変えない」まで書く（20260724_1450 #1, 20261111_1105 #3。どちらも「具体形を書かない委譲を worker が既存慣行や別解釈で埋めた」型のため 1 条にまとめた）

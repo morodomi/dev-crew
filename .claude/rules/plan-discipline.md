@@ -33,9 +33,9 @@ plan 作成・承認・実行における規律。実測ベースの計画、逆
   の要素を本文に明記する。単一の "N 件" だけでは plan review で不明瞭扱い
   (cycle 20260424_1119 #1)
 - count/status 変更 cycle の GREEN 検証は curated 非回帰リストでなく `grep -rln "<old-value>" tests/` の逆向き契約 sweep 結果を全て実行する。curated リストは検証範囲を恣意的に狭め、test 内に hardcode された逆向き契約（count assertion 等）を見逃す (cycle 20260625_1101 #1、cycle 20260525_1249 #1 が予告)
-- baseline は「immutable snapshot 複製」上で実測し、evidence ファイルを「並行プロセスから隔離」した path に保存する (cycle 20260702_1200 #1)。live tree での baseline は並行 agent に破壊・汚染される
+- baseline は「immutable snapshot 複製」上で実測し、evidence ファイルを「並行プロセスから隔離」した path に保存する (cycle 20260702_1200 #1)。live tree での baseline は並行 agent に破壊・汚染される。AGENTS.md の Quick Commands の runner が複製を行うなら自前で複製しない（dev-crew 本体では Quick Start の `run-tests.sh` が行う）。runner が複製しない導入先では、並行して tree を書く agent が無いときに流すか、自前で複製する
 - 指示・rule 文書で 2 回防げなかった規約違反は 3 回目を待たず自動契約に昇格する（2-strike rule、cycle 20260703_1215 #2）
-- 隔離 snapshot baseline は複製前に repo 外依存を洗い（例: grep -rln '\.\./\.\.' tests/）、依存する親構造ごと複製する。N 件同時 FAIL は単一根本原因の nested cascade をまず疑い、第一仮説は棄却実験を経てから採用する (cycle 20260706_1216 #1)
+- 隔離 snapshot baseline を自前で複製するときは、複製前に repo 外依存を洗い（例: grep -rln '\.\./\.\.' tests/）、依存する親構造ごと複製する（dev-crew 本体では Quick Start の `run-tests.sh` の境界チェック付きコピーが行う）。N 件同時 FAIL は単一根本原因の nested cascade をまず疑い、第一仮説は棄却実験を経てから採用する (cycle 20260706_1216 #1)
 - 「省略/デフォルトで上位（executor/親）を継承する」という継承デフォルト前提は、フレームワークの解決順を一次ソース（公式 doc）で確認してから plan に書く。model/config/env の継承は直感と逆のことが多い。否定形前提禁止の姉妹版で、肯定形の継承前提も未検証なら書かない (docs/cycles/20260709_1313_reviewer-model-policy-v1.md #1)
 - 識別子の連番次値（TC 番号・count・連番の「次の値」）を plan に書く前に、`grep -n "TC-1[0-9]"` 等で当該ファイルの実装から最大値を実測する。ヘッダ・目次・一覧コメントは実装から drift する前提で扱い、採番の根拠にしない (docs/cycles/20260716_1328_doc-drift-fix.md #2)
 - 逆向き契約の grep は plan 時だけで終えない。doc を変更する cycle は「変更する doc」と「その doc を参照する test」を plan で同時に列挙し、旧 doc の内容語で `grep -rn "<keyword>" tests/` する。契約で pin された文字列は REVIEW の accept-apply・REFACTOR で編集する前にも grep する（テスト自身を編集する cycle は他テストの pin 対象になりやすい）。doc 版と適用時点の拡張を 1 条にまとめた (20260423_1045 #2、20260904_1521 #2)

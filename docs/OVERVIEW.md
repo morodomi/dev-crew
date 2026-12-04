@@ -1,6 +1,6 @@
 # dev-crew の全体図
 
-最終更新: 2026-09-16
+最終更新: 2026-12-04
 
 **この文書の役割**: dev-crew に何があって、どう繋がっているかを 1 枚で把握する。ブラウザで読む前提（`mdopen docs/OVERVIEW.md`）。
 
@@ -28,16 +28,18 @@ flowchart TD
     ORCH --> RED["RED<br/>失敗するテストを書く"]
     RED --> GREEN["GREEN<br/>通す実装を書く"]
     GREEN --> REF["REFACTOR<br/>整える"]
-    REF --> REV["REVIEW<br/>Codex と Claude が別々に批判"]
-    REV -->|BLOCK| GREEN
-    REV -->|OK| RETRO["振り返り<br/>失敗を次に効く形で残す"]
-    RETRO --> COMMIT["COMMIT"]
+    REF --> REV["REVIEW<br/>別の文脈の敵対的レビュー 1 回<br/>（Codex、無ければ adversarial-reviewer）"]
+    REV --> TRI["振り分け<br/>直す / 人間に戻す / 記録のみ<br/>修正役が直す。再レビューしない"]
+    TRI --> RETRO["振り返り<br/>失敗を次に効く形で残す"]
+    RETRO --> OK2{"人間: COMMIT 前の確認<br/>（人間に戻した指摘もここ）"}
+    OK2 -->|OK| COMMIT["COMMIT"]
 
     GATE1["pre-red-gate"] -.止める.-> RED
     GATE2["pre-commit-gate"] -.止める.-> COMMIT
 
     style H fill:#e8f4ff,stroke:#4a90d9
     style OK fill:#e8f4ff,stroke:#4a90d9
+    style OK2 fill:#e8f4ff,stroke:#4a90d9
     style GATE1 fill:#fff0f0,stroke:#d96a6a
     style GATE2 fill:#fff0f0,stroke:#d96a6a
 ```

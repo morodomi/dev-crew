@@ -28,7 +28,8 @@ paths:
 ## 推奨
 
 - `grep` は case-sensitive + word boundary + 固有 prefix で使う (cycle 20260421_1043 #3, cycle 20260421_1809 #3)
-- 終了コード取得パターン: `output=$(cmd 2>&1 || true); echo "$output" | grep -q pattern`
+- 出力だけを検査するパターン: `output=$(cmd 2>&1 || true); echo "$output" | grep -q pattern`。`|| true` が終了コードを捨てる（cmd が 7 で終わっても代入の終了コードは 0）ので、終了コードの検査には使わない
+- 終了コードも検査するパターン: `rc=0; output=$(cmd 2>&1) || rc=$?` で受け、`[ "$rc" -eq 7 ]` のように assert する（`set -e` 下でも止まらない）
 - rc 記録パターン: `bash cmd; rc=$?; printf "%s rc=%d\n" "$name" "$rc"` (cycle 20260422_0937 #3)
 - meta test は `BASE_DIR` env override で subject script を直接実行する (cycle 20260421_1043 #2)
 - fixture-based meta test の他 TC 呼び出しは `|| true` + `2>/dev/null` で defensive 化 (cycle 20260421_1043 #4)
