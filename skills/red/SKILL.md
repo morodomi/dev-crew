@@ -19,20 +19,13 @@ allowed-tools: Task, Read, Write, Edit, Bash, Grep, Glob
 
 ### Pre-RED Gate (deterministic)
 
-Cycle doc の Progress Log を確認し、以下が全て満たされなければ BLOCK:
-
-1. **sync-plan完了**: Progress Log に `SYNC-PLAN` または `sync-plan` セクションがあり、`Phase completed` 記録がある
-2. **Plan Review完了**: Progress Log に `Plan Review` または `plan-review` の記録がある
+sync-plan の完了記録（`### ... - SYNC-PLAN` の entry の `Phase completed`）と承認前の Plan Review の記録を gate で確かめる。判定は gate だけが行い、ここに awk や grep の簡易版を書かない（entry をまたいだ別の `Phase completed` で通ってしまうため）:
 
 ```bash
-# Cycle doc を取得（Cycle Doc Gate で既に特定済み）
-# 1. sync-plan チェック
-awk '/SYNC.PLAN|sync-plan/,/Phase completed/' "$CYCLE_DOC" | grep -qi 'Phase completed'
-# 2. Plan Review チェック
-grep -qiE 'Plan Review|review.*plan' "$CYCLE_DOC"
+bash "<red の Base directory>/../../scripts/gates/pre-red-gate.sh" <Cycle Doc Gate で特定した cycle doc>
 ```
 
-いずれか失敗 → BLOCK（不足ステップを案内）
+exit 1 → BLOCK（gate の出力で不足ステップを案内）
 
 Test ListのTODOからテストケースを選択してWIPに移動。
 

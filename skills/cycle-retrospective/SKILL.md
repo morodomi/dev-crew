@@ -33,7 +33,7 @@ state-ownership.md の cycle-retrospective 行に従う:
 - **Body**: `## Retrospective` を Cycle doc EOF (`## Next Steps` の後) に append (APPEND-ONLY 遵守、middle-insert 禁止、既存内容は一切変更しない)
 - **想起漏れ記録**: 全正常終了経路（通常テンプレート / no-lesson / override-proceed）で `### 想起漏れ` を記録する。abort（ファイル非変更）のみ対象外
 - **frontmatter**: `retro_status` (none → captured / none → resolved) と `updated` のみ更新
-  - `captured`: 有効な insight を追記した場合
+  - `captured`: 有効な insight を追記した場合。完了メッセージの最後に「処理するときは /dev-crew:codify-insight を別に実行し、タスクとは別の commit にしてください。」を 1 行出す（codify-insight は自動起動されない）
   - `resolved`: no-lesson / override-proceed (`Extraction skipped by override` または `Extraction failed after N retries`) の場合
 - **abort 選択時**: Cycle doc は変更せず、stderr に「Retrospective aborted by user. orchestrate should BLOCK commit.」を出力して exit 1
 

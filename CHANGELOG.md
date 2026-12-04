@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **導入先に配る文書と全体図の古い記述を直した (#286、#282、#261、#257)。** red の Pre-RED Gate を古い awk から pre-red-gate.sh の呼び出しに替えた。全体図の REVIEW を敵対的レビュー 1 回 + 振り分けに描き直した。cycle-retrospective が captured にしたとき codify-insight を手で流す案内を出す。plan-discipline の snapshot の条項を Quick Commands に結び付け、onboard の rules の確認を導入先で流せる比較コマンドに替え、codify-insight の always tier に導入先での歯止めを書いた。test-patterns の終了コード取得パターンを、出力だけを見る形と終了コードも見る形に分けた
+
 ### Added
 
 - **人間の判断点を数える `scripts/decision-ledger.sh` を追加した。** dev-crew の skill を使った session の記録（`~/.claude/projects/*/*.jsonl`）から AskUserQuestion の件数を数え、repo の外の台帳（既定は `~/.local/share/dev-crew/decision-ledger.tsv`、権限 600）に (session, 月) ごとに書く。数えるのは質問数、推奨どおり・別の選択肢・自由記述・複数選択・解析不能の数だけで、質問と答えの中身は書かない。`record` は何度流しても重複せず、記録が消えた session の行は残し、壊れた行のある session や件数が減った読み取りでは既存の行を上書きしない。`summary` は月ごとの質問数と推奨どおりの割合を出す。session の記録は 30 日ほどで消えるので、それより短い間隔で手で `record` を流す
