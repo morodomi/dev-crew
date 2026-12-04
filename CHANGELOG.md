@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **code mode の REVIEW の契約を test-adversarial-review.sh に一本化した (#270)。** test-codex-session-isolation と test-codex-delegation-interface から同じ契約を重ねて固定していた 5 つの TC を外し、外した TC だけが固定していた理由の文（`` `resume` しない ``）を TC-09e に移した。REVIEW の文言を変えるときに直すテストが減る
+
 ### Fixed
 
 - **導入先に配る文書と全体図の古い記述を直した (#286、#282、#261、#257)。** red の Pre-RED Gate を古い awk から pre-red-gate.sh の呼び出しに替えた。全体図の REVIEW を敵対的レビュー 1 回 + 振り分けに描き直した。cycle-retrospective が captured にしたとき codify-insight を手で流す案内を出す。plan-discipline の snapshot の条項を Quick Commands に結び付け、onboard の rules の確認を導入先で流せる比較コマンドに替え、codify-insight の always tier に導入先での歯止めを書いた。test-patterns の終了コード取得パターンを、出力だけを見る形と終了コードも見る形に分けた

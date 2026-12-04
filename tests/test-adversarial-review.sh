@@ -677,6 +677,8 @@ for f in "$STEPS_SUB" "$STEPS_TEAMS"; do
   body=$(review_sec "$f")
   [ "$(count_in "$body" "新しいセッション")" -ge 1 ] || sess_missing="$sess_missing [$(basename "$f"): 新しいセッション]"
   [ "$(count_in "$body" "resume しない")" -ge 1 ] || sess_missing="$sess_missing [$(basename "$f"): resume しない]"
+  # 理由の文（`resume` しないのは…）も固定する。指示の文だけでは、理由の文が逆を言う矛盾を見逃す（旧 test-codex-session-isolation TC-08・TC-09 から移した、#270）
+  [ "$(count_in "$body" '`resume` しない')" -ge 1 ] || sess_missing="$sess_missing [$(basename "$f"): \`resume\` しない]"
   cmds=$(codex_cmds "$body")
   bad=$(printf '%s\n' "$cmds" | grep -E -e '--last| resume ' || true)
   [ -z "$bad" ] || sess_missing="$sess_missing [$(basename "$f"): REVIEW 節の codex コマンドに resume / --last がある]"
