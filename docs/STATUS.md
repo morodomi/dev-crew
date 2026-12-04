@@ -1,11 +1,12 @@
 # dev-crew Status
 
-Last updated: 2026-11-19
+Last updated: 2026-12-04
 
 ## Completed (Recent)
 
 | Date | Cycle | Type |
 |------|-------|------|
+| 2026-12-04 | 20261204_1434: decision-ledger (P1 測る。dev-crew を使った session の AskUserQuestion を数え、件数だけを repo の外の台帳に (session, 月) ごとに残す `scripts/decision-ledger.sh`（入口）+ `decision-ledger.py`。session の記録は 30 日ほどで消えるため。同じ tool ID の重複を除き、複数選択と解析不能を分け、壊れた行や件数の減る読み取りでは既存の行を上書きしない。`summary` で月ごとの推奨どおりの割合を出す。手で流す。実データで今朝の使い捨ての計測と session ごとに突き合わせ、427 → 394 問の差をすべて説明した（自動削除で消えた session 1 件 23 問、同じ ID の重複 15 問、計測後の 5 問）。変異 11/11 検出。REVIEW（Codex、直す 5）で壊れた UTF-8 での上書き・自由記述内の偽の答え・タブ入りの project 名・閉じタグ無しの判定・型の壊れた ID を修正し、その直しが実データで起こした退行も TC-R6 で固定。Test Scripts 125) | feat |
 | 2026-11-19 | 20261119_1323: acceptance-criteria-check (#277 の最小版。plan に受け入れ条件の節が無く、REVIEW の依頼文が読む先も無かった。`scripts/gates/plan-lint.sh` を足し、`## 受け入れ条件` の条件ごとに確かめ方（テスト / コマンド / 人が確認 / 未定）が 1 行あるか、テストの TC-ID が Test List に実在するかを見る。未定の条件は問いを並べて BLOCK し、人に返す。spec Step 7 の終わりで流し、pre-approve-gate も最後に呼ぶ。sync-plan が Cycle doc に転記する。REVIEW は Codex が利用上限で失敗し adversarial-reviewer が代行: 直す 7 / 人間に戻す 1 / 記録のみ 3（#304）。full suite 124 / 0、変異 8 種とも検出) | feat |
 | 2026-11-19 | 20261118_2304: pre-red-gate-record (#295。v2.24.0 後も導入先の Cycle doc 18 件中 3 件にしか pre-red-gate の記録が無く、orchestrate の SKILL.md に gate の名前が無かった。pre-commit-gate に 4 番目の検査を足し、Progress Log の最後の `### ... - PRE-RED GATE` entry に `- pre-red-gate: PASS`（または人間の承認を書いた OVERRIDE）が無ければ BLOCK する。BLOCK の出力にその場で流せる `Run:` のコマンドを出す。SKILL.md の Block 2a に gate の呼び出しを書き、steps-*.md・commit SKILL.md・cycle テンプレートの書式を揃えた。変異 10/10 検出。REVIEW（Codex、直す 4）で `~~~` のコードブロック・空の理由 + 注記・C ロケールの全角空白・`Run:` のパスの展開を修正。#302 起票) | feat |
 | 2026-11-12 | 20261112_1138: codify-landing (#223。codified と判定した insight が rules に書かれないまま残る問題を、rules の出典 `(<cycle_id> #N)` を逆リンクとして数える `scripts/codify-landing.sh` で検出する。orchestrate の Block 0 が未着地の件数を 1 行通知し、本体は tests/test-codify-landing.sh で未着地 0 件を固める。反映待ち 66 件は統合して 65 件を rules に書き、1 件を docs/codify-withdrawn.md に取り下げた。gate・hook の bash の教訓は新しい rules/shell-scripts.md（`**/*.sh`・`scripts/**`・`skills/**`）に置いた。rules は 657 → 735 行。REVIEW は Codex が利用上限で adversarial-reviewer が代行（直す 3 / 人間に戻す 1 → 直す / 記録のみ 6）) | feat |
