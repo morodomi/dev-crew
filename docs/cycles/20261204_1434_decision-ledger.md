@@ -5,11 +5,11 @@ phase: DONE
 complexity: standard
 test_count: 18
 risk_level: low
-retro_status: captured
+retro_status: resolved
 codex_session_id: "01a23f0a-6696-7ac0-9d69-6466f1de508f"
 plan_file: /Users/morodomi/.claude/plans/sparkling-dreaming-bengio.md
 created: 2026-12-04 14:34
-updated: 2026-12-04 16:22
+updated: 2026-12-07 11:05
 ---
 
 # 人間の判断点を機械的に数える台帳（P1 測る）
@@ -378,3 +378,19 @@ Evidence: (orchestrate が自動記入)
 
 - **設問**: 今回の手戻りは、過去のどの cycle doc を最初に読んでいれば防げたか
 - **回答**: docs/cycles/20260910_1312_retro-insight-ledger.md, docs/cycles/20261119_1323_acceptance-criteria-check.md
+
+## Codify Decisions
+
+### Insight 1
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: cycle-scoped
+- **Reason**: rules/integration-verification.md の「判定・検証系 script の導入 cycle は新機構を実走する」（20260903_1130 #4、20261119_1323 #1）と同じ「合成 fixture では出ない実データの形」の系統。既存の条項は導入時（RED の前と Verification）の実走だけを求めていて、REVIEW の直しの後は対象外だった。その条項に統合する。実データの記録を読む処理で REVIEW の直しを入れたら、実データへ流し、直す前の出力と行単位で diff を取ってから REVIEW を閉じる。差が出た行は、直しの狙いどおりか退行かを原文で 1 件ずつ確かめる。実データは repo の外にあるので、検査やテストには落とせない（P3 の順で文書になる）
+- **Decided**: 2026-12-07 11:05
+
+### Insight 2
+- **Decision**: codified
+- **Destination**: rule
+- **Tier**: cycle-scoped
+- **Reason**: 初出。使い捨てのスクリプトで数えた数を人に報告し、plan に書いたあとで、入力の形の前提（ID の重複、複数選択の形、timestamp の置き場所）が実データと違っていた。承認前の plan review が止めたが、誤った数はすでに人に渡っていた。rules/plan-discipline.md に足す。数を人に報告する前と、plan にデータ形式のフィールドの場所を書く前に、生データの数件に grep か python を当てて形を確かめる
+- **Decided**: 2026-12-07 11:05
