@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-07
+
 ### Changed
 
 - **code mode の REVIEW の契約を test-adversarial-review.sh に一本化した (#270)。** test-codex-session-isolation と test-codex-delegation-interface から同じ契約を重ねて固定していた 5 つの TC を外し、外した TC だけが固定していた理由の文（`` `resume` しない ``）を TC-09e に移した。REVIEW の文言を変えるときに直すテストが減る
