@@ -85,8 +85,8 @@ default: **2 回**。同じ insight key phrase が過去 N cycles で threshold 
 |-----------|---------|------|
 | 0 (novel) | autonomous triage へ | 初出、通常判断 |
 | 1 | autonomous triage へ | 再発未確定、通常判断 |
-| 2+ (codified 実績あり) | `no-codify` (duplicate) | 既に rule 化済 |
-| 2+ (codified 実績なし) | `codified` → `rule` (promotion) | 再発確定、rule 昇格 |
+| 2+ (既存の条項あり) | 落とし先の順の「既存の条項があるのに再発したもの」 | 文面を足しても防げなかった |
+| 2+ (条項なし) | 落とし先の順で判定（`rule` は ④） | 再発確定 |
 | 1+ で過去 `no-codify` 判定 | `no-codify` (duplicate negative) | 繰り返し no-codify と判定済 |
 
 ### Key phrase 抽出
@@ -143,10 +143,33 @@ codify-insight は Bash を持たないので、自分では起票しない。UR
 
 ## TDD Timing Heuristics
 
-- pre-TDD / 次 cycle hardening（gate, checklist, prompt, test discipline）→ `codified` + `rule` or `inline-update`
+- pre-TDD / 次 cycle hardening（gate, checklist, prompt, test discipline）→ [落とし先の順](#落とし先の順)で ① 〜 ③ を先に当て、無理なら `codified` + `rule` or `inline-update`
 - post-TDD の広い改善や follow-up が必要なもの → `deferred`（通常 `new-cycle`）
 - observation-only / duplicate / 2nd-order note → `no-codify`
 - `skill` は rare。2+ cycles 再発かつ複数 phase / repo で再利用できる workflow の時だけ選ぶ
+
+## 落とし先の順
+
+文書（rules）は再発を止めなかった。2026-12-03 の codify では rules に入れた 5 件のうち 3 件が既存の条項があるのに再発したもので、入れなかった 2 件は機械（テストと承認前のレビュー）が止めていた。落とし先は、機械で止められる段から当てる。
+
+| 段 | 落とし先 | 止め方 |
+|---|---|---|
+| ① 検査 | gate・script | 決まった入力を見て BLOCK する |
+| ② lint | lint・静的解析 | 書いた時点で警告・失敗にする |
+| ③ テスト | 契約テスト・回帰テスト | full suite で落ちる |
+| ④ 文書 | `rule`・`inline-update` | 読んだ人とモデルが従う |
+
+- 上から当て、止められる最初の段を選ぶ
+- ① 〜 ③ は codify-insight の実行中には作らない。`deferred` にし、Reason に「どの段で、何を見て止めるか」を書く。issue にするかは summary を見た人が決める（codify-insight は起票しない）
+- ① 〜 ③ を作るのは、機械がまだ止めていない失敗だけにする。テスト・承認前のレビュー・敵対的レビューがすでに止めていたものは、作らずに `no-codify` とし、止めた仕組みを Reason に書く
+
+**既存の条項があるのに再発したもの**: rules の出典 `(<cycle_id> #N)` か insight 本文が、同じ教訓の条項を名指ししているもの。文面を足さない。次の順に判定する。
+
+1. 機械（テスト・レビュー）がこの cycle で止めていた → `no-codify`。Reason に止めた仕組みを書く
+2. ① 〜 ③ のどれかで止められる → `deferred`。Reason に段と見るものを書く
+3. どちらでもない → 既存の条項に統合する `codified`・`rule`。Reason に「統合」と、① 〜 ③ が無理な理由を書く
+
+例: 20261204_1638 #1（逆向き契約の grep）は full suite が 1 回目で落とし、#2（実際の形で探す）は敵対的レビューが止めた。この規則ではどちらも 1 の `no-codify` になる。
 
 ## AskUserQuestion Options (verbatim, fallback only)
 
