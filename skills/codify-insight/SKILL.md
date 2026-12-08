@@ -36,7 +36,7 @@ partial 完了時は未判定 insight のみ処理し、captured を維持して
 
 autonomous triage の前に、直近 10 cycle docs の `## Retrospective` + `## Codify Decisions` を scan し頻度判定:
 
-- **同 key phrase が 2+ 回再発** → 自動 `codified` → `rule` (質問スキップ、promotion 確定)
+- **同 key phrase が 2+ 回再発** → 落とし先の順（下記）で判定する（質問スキップ）。`rule` にするのは ① 〜 ③ で止められないときだけ
 - **過去 cycle で同 insight が `no-codify` 判定済み** → 自動 `no-codify` (質問スキップ、duplicate)
 - **1 回以下 (novel / 初出)** → 下記 autonomous triage へ
 
@@ -47,8 +47,8 @@ scan 詳細 + threshold 調整は reference.md 参照。
 pre-triage で処理されなかった insight は 1 cycle 分まとめて自動 triage。per-insight AskUserQuestion をデフォルトにしない。
 
 優先ルール:
-- 次 cycle の TDD をすぐ harden できるもの → `codified` with `rule` or `inline-update`
-- post-TDD の広い改善、repo-wide sweep → `deferred`（通常 `new-cycle`）
+- 落とし先は ① 検査（gate・script）→ ② lint → ③ テスト → ④ 文書（`rule`・`inline-update`）の順に当てる。この cycle で機械（テスト・レビュー）が止めていたもの → `no-codify`。① 〜 ③ で止められるものと post-TDD の広い改善 → `deferred`（Reason に作るものを書く）
+- 既存の条項があるのに再発したもの → 文面を足さない。機械（テスト・レビュー）が止めていたら `no-codify`、① 〜 ③ も無理なら既存の条項に統合する（[reference.md](reference.md#落とし先の順)）
 - observation-only / 2nd-order note → `no-codify`
 - `skill` destination は rare。2+ cycles 再発 + 複数 phase / repo 再利用時のみ
 - destination `rule` は tier（`always` / `cycle-scoped` / `file-scoped`）を必須指定する

@@ -1,11 +1,12 @@
 # dev-crew Status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-08
 
 ## Completed (Recent)
 
 | Date | Cycle | Type |
 |------|-------|------|
+| 2026-12-08 | 20261208_1643: p3-codify-destination-order (P3。codify-insight が 2 回以上再発した insight を自動で rule に送っていたのを、落とし先の順（① 検査 → ② lint → ③ テスト → ④ 文書）に変えた。既存の条項があるのに再発したものには文面を足さず、機械が止めていたら no-codify、止められる段があれば deferred、どちらでもなければ統合。新しい検査は、材料 5 件に実害の根拠が無かったので作っていない。TC-29a〜c を足し、変異 12 種をすべて検出（うち 5 種は敵対的レビューが見つけた見逃しを直した後に足した）。軽い流れ) | docs |
 | 2026-12-04 | 20261204_1718: p2-light-code (P2 の 2 回目。#270 の 1 つ目（REVIEW の契約の重複）を軽い流れで流した。test-codex-session-isolation の TC-04・08・09 と test-codex-delegation-interface の TC-07・10 を外し、test-adversarial-review.sh に一本化。外す前後で変異 6 種を比べ、すべて検出のまま。敵対的レビューが 7 つ目（理由の文の矛盾）を見つけ、人間に戻して TC-09e に 1 行足した。承認から REVIEW まで約 6 分、subagent 0、Codex 1 回。#270 の 2 つ目は #297 の後で意味が無くなった) | refactor |
 | 2026-12-04 | 20261204_1638: p2-light-batch (P2 の最初の試し。低リスクの文書の手直し 5 件（#286・#282・#261・#257・test-patterns の終了コードの条項）を、承認前の Codex plan review・sync-plan・architect・pre-red-gate・worker 委譲を外した軽い流れで流した。承認から REVIEW 完了まで約 9 分（前の cycle は約 26 分）、subagent 0、Codex 1 回。ただし前の cycle はコード、今回は文書で、そのまま比べられない。逆向き契約の見落としで full suite の 1 回目に 1 本落ちた（条項を読む工程も外したため）。REVIEW（Codex、直す 1 / 人間に戻す 1）) | docs |
 | 2026-12-04 | 20261204_1434: decision-ledger (P1 測る。dev-crew を使った session の AskUserQuestion を数え、件数だけを repo の外の台帳に (session, 月) ごとに残す `scripts/decision-ledger.sh`（入口）+ `decision-ledger.py`。session の記録は 30 日ほどで消えるため。同じ tool ID の重複を除き、複数選択と解析不能を分け、壊れた行や件数の減る読み取りでは既存の行を上書きしない。`summary` で月ごとの推奨どおりの割合を出す。手で流す。実データで今朝の使い捨ての計測と session ごとに突き合わせ、427 → 394 問の差をすべて説明した（自動削除で消えた session 1 件 23 問、同じ ID の重複 15 問、計測後の 5 問）。変異 11/11 検出。REVIEW（Codex、直す 5）で壊れた UTF-8 での上書き・自由記述内の偽の答え・タブ入りの project 名・閉じタグ無しの判定・型の壊れた ID を修正し、その直しが実データで起こした退行も TC-R6 で固定。Test Scripts 125) | feat |

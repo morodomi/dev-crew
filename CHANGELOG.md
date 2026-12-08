@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **codify-insight の落とし先を ① 検査 → ② lint → ③ テスト → ④ 文書の順にした。** 2 回以上再発した insight を自動で `rule` に送るのをやめた。既存の条項があるのに再発したものには文面を足さず、この cycle で機械（テスト・レビュー）が止めていたら `no-codify`、検査・lint・テストで止められるなら `deferred`（Reason に段と見るものを書く）、どちらでもなければ既存の条項に統合する。導入先でも、codify で rules に足す件数が減り、deferred と no-codify が増える。理由は、rules に入れた教訓のうち既存の条項があるのに再発したものが続いたこと（2026-12-03 は 5 件中 3 件、2026-12-07 は 2 件）
+- **2026-12-04 の 3 cycle の振り返りから、rules に 3 条を足した。** 実データを読む処理に REVIEW の直しを入れたら、実データで直す前の出力と diff を取ってから REVIEW を閉じる（integration-verification の既存の条項に統合）。使い捨てのスクリプトで数えた数を人に報告する前に、入力の形を生データで確かめる（plan-discipline）。テストの assert を外すときの変異は、外す TC の grep の文字列ごとに作る（test-patterns）
+
 ## [2.26.0] - 2026-12-07
 
 ### Changed

@@ -834,6 +834,83 @@ else
   pass "TC-28(e): Fallback の項と、質問 0 件の条件 (SKILL.md / reference.md) に否定まで含む句がある"
 fi
 
+# TC-29: 落とし先の順（① 検査 → ② lint → ③ テスト → ④ 文書）
+# 文書は再発を止めなかった（既存の条項があるのに再発した insight が続いた）ので、
+# 再発した insight を自動で rule に送らず、機械で止められる段から当てる契約を固定する。
+
+# 1 行の中で a < b < c < d の順に並んでいる行が 1 つでもあれば rc=0
+line_has_four_in_order() {
+  awk -v a="$2" -v b="$3" -v c="$4" -v d="$5" '
+    { ia = index($0, a); ib = index($0, b); ic = index($0, c); id = index($0, d)
+      if (ia > 0 && ib > ia && ic > ib && id > ic) found = 1 }
+    END { exit found ? 0 : 1 }
+  ' <<< "$1"
+}
+
+echo ""
+echo "TC-29a: SKILL.md は再発を自動で rule に送らず、落とし先を順に当てる"
+TC29_PRE=""
+TC29_BATCH=""
+[ -f "$SKILL_MD" ] && TC29_PRE=$(tc28_sec "$SKILL_MD" "### Recurrence-aware Pre-triage")
+[ -f "$SKILL_MD" ] && TC29_BATCH=$(tc28_sec "$SKILL_MD" "### Default: Autonomous Batch Triage")
+# 言い換えで自動昇格を戻されても落ちるよう、禁止の文字列でなく「2+ 回再発の行が落とし先の順へ送る」ことを見る。
+# パイプの後段は -q でなく >/dev/null にする（pipefail 下で前段が SIGPIPE になると、一致しても失敗になる）
+tc29a_recur=$(grep -F -- '2+ 回再発' <<< "$TC29_PRE")
+if [ -z "$TC29_PRE" ] || [ -z "$TC29_BATCH" ]; then
+  fail "TC-29a: setup error: SKILL.md の Recurrence-aware Pre-triage または Autonomous Batch Triage の区間が無い"
+elif [ -z "$tc29a_recur" ]; then
+  fail "TC-29a: Recurrence-aware Pre-triage に「2+ 回再発」の行が無い"
+elif grep -vF -- '落とし先の順' <<< "$tc29a_recur" >/dev/null; then
+  fail "TC-29a: 「2+ 回再発」の行が落とし先の順へ送っていない"
+elif ! line_has_four_in_order "$TC29_BATCH" '① 検査' '② lint' '③ テスト' '④ 文書'; then
+  fail "TC-29a: Autonomous Batch Triage に「① 検査 → ② lint → ③ テスト → ④ 文書」の順の行が無い"
+elif ! line_has_cond_then_val "$TC29_BATCH" '機械' '→ `no-codify`'; then
+  fail "TC-29a: Autonomous Batch Triage に「機械が止めていたもの → no-codify」の行が無い"
+else
+  pass "TC-29a: 再発を落とし先の順へ送り、① 〜 ④ の順に当て、機械が止めていたものは no-codify にする"
+fi
+
+echo ""
+echo "TC-29b: reference.md の頻度閾値の表は rule への自動昇格を持たない"
+TC29_TABLE=""
+[ -f "$REFERENCE_MD" ] && TC29_TABLE=$(tc28_sec "$REFERENCE_MD" "### 頻度閾値")
+if [ -z "$TC29_TABLE" ]; then
+  fail "TC-29b: setup error: reference.md に '### 頻度閾値' 区間が無い"
+elif grep -qF -- '`codified` → `rule` (promotion)' <<< "$TC29_TABLE"; then
+  fail "TC-29b: 頻度閾値の表に '\`codified\` → \`rule\` (promotion)' が残っている"
+elif [ -z "$(grep -E '^\| *2\+' <<< "$TC29_TABLE")" ]; then
+  fail "TC-29b: 頻度閾値の表に 2+ の行が無い"
+elif grep -E '^\| *2\+' <<< "$TC29_TABLE" | grep -vF -- '落とし先の順' >/dev/null; then
+  fail "TC-29b: 頻度閾値の表の 2+ の行のうち、落とし先の順を参照しない行がある"
+else
+  pass "TC-29b: 頻度閾値の表は落とし先の順を参照し、rule への自動昇格を持たない"
+fi
+
+echo ""
+echo "TC-29c: reference.md の落とし先の順に、条項があるのに再発したものの 3 分岐がある"
+TC29_ORDER=""
+[ -f "$REFERENCE_MD" ] && TC29_ORDER=$(tc28_sec "$REFERENCE_MD" "## 落とし先の順")
+if [ -z "$TC29_ORDER" ]; then
+  fail "TC-29c: setup error: reference.md に '## 落とし先の順' 区間が無い"
+else
+  tc29c_missing=""
+  grep -qF -- '文面を足さない' <<< "$TC29_ORDER" || tc29c_missing="$tc29c_missing [文面を足さない]"
+  # 節の冒頭の理由の文や別の箇条書きにも同じ語があるので、番号付きの分岐の行だけを見る。
+  # 条件と判定値を同じ行で並べて見る（条件の反転「止めていなかった」は通さない）
+  tc29c_branches=$(grep -E '^[0-9]+\. ' <<< "$TC29_ORDER")
+  line_has_cond_then_val "$tc29c_branches" '機械' '止めていた → `no-codify`' \
+    || tc29c_missing="$tc29c_missing [1. 機械 ... 止めていた → \`no-codify\`]"
+  line_has_cond_then_val "$tc29c_branches" '① 〜 ③' '→ `deferred`' \
+    || tc29c_missing="$tc29c_missing [2. ① 〜 ③ ... → \`deferred\`]"
+  line_has_cond_then_val "$tc29c_branches" 'どちらでもない' '統合' \
+    || tc29c_missing="$tc29c_missing [3. どちらでもない ... 統合]"
+  if [ -z "$tc29c_missing" ]; then
+    pass "TC-29c: 文面を足さない・no-codify・deferred・統合と、機械が止めていたら no-codify の分岐がある"
+  else
+    fail "TC-29c: '## 落とし先の順' 区間に無い:$tc29c_missing"
+  fi
+fi
+
 # Summary
 echo ""
 echo "=== Summary ==="
