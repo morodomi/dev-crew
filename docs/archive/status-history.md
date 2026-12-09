@@ -1,0 +1,91 @@
+# STATUS.md の完了の履歴
+
+`docs/STATUS.md` の Completed (Recent) から、2026-11 より前の行を 2026-12-09 に移した。原文のまま。今の状況は [docs/STATUS.md](../STATUS.md) を見る。
+
+| Date | Cycle | Type |
+|------|-------|------|
+| 2026-10-28 | 20261028_1047: review-fixer-location-check (#271。REVIEW の修正役を起動する前に、PdM が P1・P2 の指摘の場所を新しい `scripts/gates/finding-in-diff.sh` で diff と照らす。diff の外（元からある欠陥）の指摘は修正役に渡さず、受け入れ条件に関わるなら人間に戻す、関わらないなら記録のみ。判定できない・場所なしは今までどおり修正役に任せる。スクリプトは git の設定・環境変数・clean filter・バイナリ扱いで判定がずれる場合は 2。変異 19/19 検出。REVIEW（Codex、直す 3）で環境変数とバイナリ扱いを修正。Test Scripts 122) | feat |
+| 2026-10-27 | 20261027_1750: sync-plan-completion-marker (#285。SYNC-PLAN の完了記録を書く 2 つの役が pre-red-gate の形を保証していなかった問題を修正。sync-plan エージェントは Step 4 で `### <ts> - SYNC-PLAN` + `- Phase completed` を書き、PdM の Phase Summary のテンプレートにも `- Phase completed` を足した。両経路の文面を doc から取り出して gate に通す契約テスト TC-R16 で固定（変異 12/12 検出）。codify-insight は別リポジトリへの deferred で issue URL を聞いて記録する。REVIEW（Codex、直す 1）で新しいテストの pipefail 下の `| grep -q` を here-string に。Test Scripts 121。#286 起票) | fix |
+| 2026-10-20 | 20261020_0955: review-gaps (手順 1 の手直し。pre-commit-gate の照合を最後の REVIEW 節に限り、件数の行の形まで確かめる。REVIEW 節に完了記録が無くても後ろの節で通る穴、コードブロック内の見出しで節が切れる後退〔敵対的レビューで検出〕も修正 #265。commit のまとめを直す / 人間に戻す / 記録のみ に #266。元からある欠陥は直さない #272。後片付けと Test List 追記の担当、レビュー役の scratch ディレクトリ #273。#271 の機械的対策は次の cycle に分割。新しい REVIEW の流れで回した最初の cycle。Test Scripts 121) | fix |
+| 2026-10-17 | 20261016_1645: adversarial-review-triage (フロー再設計 手順 1。code mode の REVIEW を、実装と別の文脈の敵対的レビュー 1 回（Codex は新しいセッション、無ければ新 agent adversarial-reviewer）+ 修正役による指摘の振り分け（直す / 人間に戻す / 記録のみ、直す前に呼び出し元の検索と今の動きの固定）に置き換え。多視点パネルは plan review と明示的な `review --code` に限定。Bash を持つレビュー役の前後で作業ツリーの実体を比べる worktree-fingerprint.sh を追加。CONSTITUTION 原則 2・5 を改訂し ADR を追加。REVIEW（Codex + 4 reviewer、WARN）で fingerprint の抜け道（git の clean filter などで変更を隠せる）を実測して修正。Test Scripts 120。#265-#270 起票) | feat |
+| 2026-10-15 | 20261015_1750: codify-auto-run-stop (フロー再設計 手順 0。比較実験で現行フローが 9 回中 9 回タスク外の変更を commit に混ぜた原因 — orchestrate Block 0 の codify-insight 自動起動と、実行中の AI による rules 追記 — を止める。Block 0 は captured の Cycle doc 件数を 1 行通知するだけにし、codify-insight は `disable-model-invocation: true` で人間の `/dev-crew:codify-insight` のみ、編集範囲を Codify Decisions 追記と frontmatter 遷移に限定。REVIEW（Codex + 4 reviewer、WARN）で、旧スキャン由来の件数誤り（部分一致・pipefail 下の SIGPIPE）を fixture で再現して修正。Test Scripts 119 のまま。#259-#261 起票) | fix |
+| 2026-10-05 | 20261005_1639: local-rules-separation (導入先フィードバック 2 件を修正。onboard が導入先独自の rules を mirror の上書きで消す問題 → `.claude/rules/local-<name>.md` に分離し onboard は触らない。codify-insight の反映先を plugin.json の name で本体/導入先に分岐。plan-discipline の baseline を Quick Commands 基準に一般化。REVIEW WARN 後、Socrates の反論を受けて plan の移行 3 段手順を削除（scope B、ユーザー選択）— 指摘の半分は手順自体が発生源だった。Codex 確認 1 回で TC-02 の順序 pin を追加し変異で検証。Test Scripts 118→119。#255-#257 起票) | fix |
+| 2026-09-13 | 20260913_0059: runner-admission-snapshot (テスト実行の逐次化を機械化 — docs/NEXT.md item 4。run-tests.sh を正規 runner にし admission 3 条件 + immutable snapshot 実行（manifest 三者照合 A==B==C）+ 起動時掃除を実装。承認前 Codex plan review 5 ラウンドで設計を 3 回縮小（hook 単独 → runner+ロック → admission+snapshot）。ロックは Cycle C、hook は Cycle B へ分離。REVIEW は Codex/Claude competitive で BLOCK、**両者が互いに見落とした欠陥を検出**（Codex: manifest/copy の fail-open・引数契約の穴 / Claude: exit code 契約の破壊・子孫除外が dead code）。mini-iteration で変異検出 10/12 → **12/12**、TC 49 → 57。単一テスト経路は manifest batch 化で 31.5 秒 → 4.89 秒（--no-snapshot は不採用）。本 cycle 中に規律違反が 2 件追加（sync-plan / PdM）で計 6 件。Test Scripts 116→117。#234-#237 起票) | feat |
+| 2026-09-10 | 20260910_1312: retro-insight-ledger (横断 retrospective 集計を script 化。6 repo の cycle doc から Retrospective 節の列挙項目を機械集計し 10 列 TSV 台帳へ — 以前報告した「130 retrospective / 失敗ペア 382 件」が再現不能だったことの修復。凍結文法 grammar v2（unit 7 形式・評価順・container 意味論・polarity 3 値）を実行前に確定。入力は immutable snapshot に固定し digest で同一性を検査、期待値は awk ではなく Python が独立導出。除外項目も SKIP 行として artifact に出す。実測 177 doc / 628 unit / unknown 456。REVIEW BLOCK(critical 7) → mini-iteration で TC 53→59、変異 11 件を検出可能に。実装 3 件修正後も生成物は byte 一致。Test Scripts 115→116。#225-#228 起票) | feat |
+| 2026-09-08 | 20260908_1715: readme-agents-derived-numbers (#210 Cycle 2/2。AGENTS.md/README.md のツリー行と Skills 見出しから派生数値を削除し、pin していた逆向き契約 6 件を撤去 — TC-B1/B2、test-agents-md-count.sh ファイルごと、doc-consistency TC-01、cycle-retrospective TC-15、agents-md-propagation TC-14、review-integration TC-11。再混入防止の TC-33a〜f と helper assert_min_hits/assert_exact_hits を新設。negative 契約の regex は Codex plan review 4 ラウンドで作り直し、一般化を放棄して対象 2 行へ限定した round 4 で収束。REVIEW で TC-33d/e が vacuous だったことを 3 reviewer が独立に検出し行頭アンカー化。Test Scripts 116→115。#216-#221 起票) | refactor |
+| 2026-09-07 | 20260907_1324: status-derived-numbers (#210 Cycle 1/2。STATUS.md の Current State 表〔派生数値 6 項目〕を削除 — Agents 値が 4.5 ヶ月誤ったまま誰も気づかなかった実測が根拠。それを pin していた 10 契約と pre-commit-gate の STATUS.md 同期 WARN、宙に浮いた doc 参照 9 file を一掃。onboard の指針を「数値は STATUS.md へ」から「派生数値は doc に書かない」へ反転。negative 契約 TC-29〜32f を新設し全対象に両側 oracle。REVIEW round1 BLOCK→硬化→round2 WARN。#214/#211 起票) | refactor |
+| 2026-09-06 | 20260906_1120: staleness-hook-removal (orphan と判明した check-claude-md-staleness.sh を削除 #207。時間ベース警告は内容乖離の代理指標として機能していなかった。派生事実の契約テスト TC-20〜28 を新設 — AGENTS.md skills 集合 / CLAUDE.md Hooks 表 / skills 一覧 negative / STATUS 数値 / @AGENTS.md import。5 契約の検出力を oracle 実測。Agents 41→40 の実バグ修正。REVIEW WARN で helper の rc 分離など 9 件適用。#210-#212 起票) | refactor |
+| 2026-09-04 | 20260904_1521: test-hooks-hermetic-fixtures (#144 壁時計依存 + #195 実ツリー fixture 汚染の根治。TC-05 系を fixture git repo + 相対 backdate へ、TC-03 を mktemp snapshot へ隔離。full suite 112→116/116 回復。REVIEW WARN で rc idiom 7 箇所・git 環境隔離・個別 assert 化を適用。Socrates が hook の orphan 状態と本体バグを検出 → #206-#208 起票) | fix |
+| 2026-09-03 | 20260903_1130: severity-verdict (reviewer 数値スコア自己申告の全廃 #prompt-audit P1-1。severity 決定論集計 script severity-verdict.sh + JSON 検証 + INVALID 時 1 回 retry + fail-closed 差別化。REVIEW 自身で dogfood し BLOCK→硬化。Codex post-hoc review BLOCK→jq 型ガード + --invalid 引き継ぎ硬化。TC 33+13 件、Test Scripts 115→116。#201-#203 起票) | refactor |
+| 2026-08-28 | 20260828_1030: agent-tools-scoping (agent frontmatter allowed-tools→tools 正規化 #194。33 agent を Read/Grep/Glob(+Bash 3) に限定、memory 保持 15 agent は disallowedTools: Write, Edit で読取専用化（PROBE D 実測 4 段）、TC-36〜46 契約、dast-crawler ツール名 drift 修正、CHANGELOG Breaking。#195〜#198 起票) | feat |
+| 2026-07-24 | 20260724_1450: codified-rules-batch-19 (蓄積 codified insight 19 件を rule 条項化 — 8 cycle 分の未実装解消。TC-47〜65 契約 pin、override forgery 封鎖、Recall 初適用 cycle) | feat |
+| 2026-07-23 | 20260723_1328: spec-forced-recall (強制想起本体 #187 R2。spec Step 7.2 + scripts/recall-candidates.sh — トレーラー優先・共変更・unique ペアハブ減衰・archive 二段解決。Test Scripts 114→115) | feat |
+| 2026-07-23 | 20260723_1103: cycle-doc-trailer-and-recall-miss-question (強制想起 #187 先行実装。commit スキルに Cycle-Doc トレーラー自動付与 + cycle-retrospective に想起漏れ設問・固定 2 行スキーマ・二段回収契約。Test Scripts 113→114) | feat |
+| 2026-07-21 | 20260721_1503: rules-load-trigger-reclassification (rules ロード契機 4 分類。7 workflow rules を cycle-scoped 化し常時ロード 449→103 行 77% 減。フェーズ入口 Read 契約 pin TC-05〜11、codify tier 仕様。#185/#186/#187 起票) | feat |
+| 2026-07-17 | 20260717_1605: approval-reorder-cycle2 (narrative doc + onboard 配布テンプレートを新順序へ。onboard L521 security 修正、CHANGELOG [Unreleased]+Breaking、#179 close) | docs |
+| 2026-07-17 | 20260717_1126: approval-reorder (Codex plan review を承認前へ移動。spec Step 8 + Plan Review Record 転記 + hash 同一性保証 + pre-red-gate 硬化。#176 実装、#179/#180/#181 起票) | feat |
+| 2026-07-16 | 20260716_1328: doc-drift-fix (stale hook 記述3箇所 + 外部サポート文言 No external support 化 + ROADMAP 現在地 v2.12.0 + 再発ガード TC-07/08/19。#176/#177 起票) | docs |
+| 2026-07-15 | 20260715_1346: v2.12-docs-alignment (CHANGELOG [2.12.0] + ROADMAP 現在地更新 + phase 図 COMMIT→DONE 終端、#157。v2.12.0 リリース準備) | docs |
+| 2026-07-13 | 20260709_1313: reviewer-model-policy-v1 (review_policy で reviewer モデルを設定可能に。self=orchestrator 現モデル明示、HIGH escalation、NON-NEGOTIABLE floor 初契約化) | feat |
+| 2026-07-09 | 20260709_1125: risk-classifier-doc-diff-fix (content signal を code hunk 限定化し doc-diff FP 解消、#164。SIGPIPE bug も修正) | fix |
+| 2026-07-07 | 20260707_0936: codified-rules-batch-impl (codified rule 5 件実装 — plan-discipline/multi-file-consistency/test-patterns/agent-prompts + TC-42〜46) | feat |
+| 2026-07-06 | 20260706_1216: codify-rules-impl-and-gate-drift-guard (codified rule 2 件実装 + section_grep fixed-string 化 + gate drift guard TC-24 + TC-16 rc ガード修正、#148) | feat |
+| 2026-07-06 | 20260706_1020: phase-lifecycle-completion-gate (commit 時 DONE 遷移の orchestrate 整合 + 19 doc migration、#147) | fix |
+| 2026-07-03 | 20260703_1650: parallel-skill-removal (parallel スキル削除 29→28、#142) | chore |
+| 2026-07-03 | 20260703_1215: test-hardening-rule-codify (codify 済み insight 9 件実装 + inverse contract #143) | feat |
+| 2026-07-02 | 20260702_1930: gate-active-cycle-fix (ACTIVE_CYCLE 選択修正 #145) | fix |
+| 2026-07-02 | 20260702_1200: skill-inventory-cleanup (phase-compact/reload/strategy 3スキル削除 + quality description 先鋭化) | chore |
+| 2026-05-25 | 20260525_1249: rule-and-review-synthesis-from-kimi-insight (並列 prompt 契約 + Step 5 Findings Synthesis) | docs |
+| 2026-04-24 | 20260424_1119: DISCOVERED 3 項目 debt 解消 (careful allowed-tools + informal alias sweep 5 rule files × 2 mirror = 24 occurrences) | fix |
+| 2026-04-22 | 20260421_2342: AGENTS.md agent count 41→40 整合 (pre-existing FAIL 解消, v2.7.0 dogfood 3回目) | fix |
+| 2026-04-21 | eval-2: sync-plan.md Progress Log Format + cycle.md template INIT→KICKOFF 統一 + TC-14 kickoff word-boundary 修正 (v2.7.0 dogfood) | fix |
+| 2026-04-21 | eval-1: test-doc-consistency.sh TC-02 CONSTITUTION 準拠修正 + meta test 新設 (v2.7.0 dogfood) | fix |
+| 2026-04-21 | v2.7.0 リリース (Agile Loop Step 1: A1+A2a+A2b 統合 + post-commit fixes) | docs |
+| 2026-04-20 | v2.7 Cycle A2b: orchestrate Block 2f 統合 + pre-commit-gate retro_status check enable + self-dogfood | feat |
+| 2026-04-20 | v2.7 Cycle A2a: cycle-retrospective skill 本体 (advisory, SKILL.md + reference.md + state-ownership + docs sync) | feat |
+| 2026-04-20 | v2.7 Cycle A1: retro_status foundation (validator + template + state-ownership + sync-plan) | feat |
+| 2026-03-27 | v2.6.6: post-approve-gate廃止 + orchestrate TaskCreate導入 | refactor |
+| 2026-03-27 | v2.6.5: Post-Approve sync-plan直接呼び出し禁止 + risk-classifier修正 | fix |
+| 2026-03-26 | v2.6.4: hookのpwdをCLAUDE_PROJECT_DIRに置換 | fix |
+| 2026-03-24 | v2.6.3: babysit-prバックログ削除 | chore |
+| 2026-03-24 | #84: designer AI生成UIレビュー観点追加 (P-13〜P-17) | feat |
+| 2026-03-24 | v2.6 Phase 31: Product Verification PoC | feat |
+| 2026-03-24 | #102: pre-red/pre-commit gate 旧形式Cycle doc誤検出修正 | fix |
+| 2026-03-24 | v2.6 Phase 30: ディレクトリ構造厳格化 | feat |
+| 2026-03-23 | v2.6 Phase 29: CLAUDE_PLUGIN_DATA 移行 | refactor |
+| 2026-03-23 | v2.6 Phase 28: On-demand hooks PoC (careful スキル) | feat |
+| 2026-03-23 | v2.6 Phase 27: Gotchasセクション体系化 | feat |
+| 2026-03-23 | #93: post-approve-gateフラグのプロジェクト分離 | fix |
+| 2026-03-23 | #88: onboardテンプレートにno-verify-guard hook推奨追加 | feat |
+| 2026-03-23 | v2.7 Phase 25: 動的スキルコンテンツ注入 段階的適用 | feat |
+| 2026-03-23 | v2.7 Phase 24: 動的スキルコンテンツ注入 設計・PoC | feat |
+| 2026-03-23 | v2.8 Phase 26: --no-verify hook（決定論的ブロック） | feat |
+| 2026-03-18 | v2.5.0: Constitution-Driven Enforcement | feat |
+| 2026-03-17 | v2.4.2: Phase 13 skill-map + Phase 18 Post-Approve Action 強制 | feat |
+| 2026-03-17 | v2.4.1: DISCOVERED 修正 + ROADMAP 次期フェーズ追記 | fix |
+| 2026-03-17 | v2.4 Phase 17: 統合・リリース (v2.4.0) | feat |
+| 2026-03-17 | v2.4 Phase 16: Plan Review 強化 | feat |
+| 2026-03-17 | v2.4 Phase 15.3: Socrates review pipeline 統合 | feat |
+| 2026-03-17 | v2.4 Phase 15.1: test-reviewer 新設 | feat |
+| 2026-03-16 | v2.4 Phase 14.4: performance-reviewer 強化 | feat |
+| 2026-03-16 | v2.4 Phase 14.3: observability-reviewer 新設 | feat |
+| 2026-03-16 | v2.4 Phase 14.2: api-contract-reviewer 新設 | feat |
+| 2026-03-16 | v3 Phase 7: onboard CONSTITUTION 対応 (#75) | feat |
+| 2026-03-16 | v3 Phase 6: CONSTITUTION authority migration (#75) | feat |
+| 2026-03-15 | v2.1.0 決定論的ゲート強化 + Review品質改善 (#58-#66) | feat |
+| 2026-03-15 | Onboard TDD Workflow + Codex Integration template hardening | feat |
+| 2026-03-15 | Codex session isolation with Cycle ID-based binding (#55) | feat |
+| 2026-03-15 | v2.0.1 Release (Codex integration fixes) | docs |
+| 2026-03-15 | Codex delegation preference (#53) | feat |
+| 2026-03-15 | Post-Approve Action ordering (#54) | fix |
+| 2026-03-15 | v2.0.0 Release (Phase 11 完了) | docs |
+| 2026-03-14 | Onboard reference hardening (Phase 6 DISCOVERED) | fix |
+| 2026-03-14 | AGENTS.md skill propagation to onboard (Phase 6) | feat |
+| 2026-03-14 | ADR template and decision records (Phase 5) | feat |
+| 2026-03-14 | Codex delegation to orchestrate (Phase 4) | feat |
+| 2026-03-14 | Codex debate protocol to kickoff (Phase 2) | feat |
+| 2026-03-13 | sync-skills skill + AGENTS.md/CLAUDE.md separation | feat |
+| 2026-03-12 | YAML frontmatter validation with yamllint | feat |
+| 2026-03-09 | State ownership rules + frontmatter enrichment | feat |
+| 2026-03-09 | RED skill complexity-based fast-path | feat |
+| 2026-03-09 | Auto-kickoff after plan approve | feat |
