@@ -44,5 +44,6 @@
 | [archive/development-plan.md](archive/development-plan.md) | Phase 1-10 完了履歴 |
 | [cycles/](cycles/) | TDD サイクルドキュメント（active + archive） |
 | [metrics/](metrics/) | サイクル複雑度レポート |
+| [evals/](evals/) | 事故のセット（`incidents.tsv`）。`scripts/eval-replay.sh` で過去の commit に再生する |
 | [research/](research/) | UX リサーチノート |
 | [downloads/](downloads/) | 外部資料・参考 PDF |
