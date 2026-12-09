@@ -13,8 +13,6 @@ allowed-tools: Read, Write, Edit, Bash
 
 **Test List Completion Gate**: Test List の TODO/WIP/DISCOVERED に未完了項目（`- [ ] TC-`）が残っていれば BLOCK。DISCOVERED残項目は review の DISCOVERED→Issue 処理に戻す。詳細: [reference.md](reference.md#test-list-completion-gate)
 
-**Progress Log Completeness Gate**: Progress Log に RED/GREEN/REFACTOR/REVIEW の全4フェーズの `Phase completed` 記録があるか確認。不足フェーズがあれば BLOCK。詳細: [reference.md](reference.md#progress-log-completeness-gate)
-
 ### Pre-COMMIT Gate (deterministic)
 
 Cycle doc の Progress Log を確認し、以下が全て満たされなければ BLOCK:

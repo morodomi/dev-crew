@@ -1,7 +1,7 @@
 #!/bin/bash
 # test-pre-red-gate.sh - pre-red-gate.sh deterministic gate tests
 # T-01: BLOCK when no Cycle doc exists
-# T-02: BLOCK when sync-plan not recorded in Progress Log
+# T-02: PASS without a sync-plan record (sync-plan is optional)
 # T-03: BLOCK when Plan Review not recorded in Progress Log
 # T-04: PASS when all conditions met
 # T-05: Script exits with 0 on PASS, 1 on BLOCK
@@ -12,6 +12,10 @@
 # boundary / SIGPIPE-safe large-range handling). The gate now implements all of these
 # checks directly (see scripts/gates/pre-red-gate.sh header for the 1:1 check list);
 # every sub-case below PASSes against the current implementation.
+#
+# TC-R18(a-e) pin that the gate does not require sync-plan: a transcription written by
+# anyone passes, legacy-only docs pass only when dated before 20260717, and a
+# symbolic-link plan_file BLOCKs before hashing.
 
 set -euo pipefail
 
@@ -50,9 +54,11 @@ else
   fail "Expected BLOCK (exit 1) on no active Cycle doc, got rc=$rc output: $output"
 fi
 
-# T-02: BLOCK when sync-plan not recorded
+# T-02: sync-plan の記録は求めない（sync-plan は任意。守るのは承認前レビューの記録）
+# Given SYNC-PLAN のエントリが無く、旧形式の Plan Review の見出しを持つ古い日付の Cycle doc,
+# When gate 実行, Then rc=0
 echo ""
-echo "T-02: BLOCK when sync-plan not recorded in Progress Log"
+echo "T-02: PASS without a sync-plan record (old-dated legacy doc)"
 
 cat > "$TMPDIR/docs/cycles/20260315_1300_active.md" <<'CYCLE'
 ---
@@ -65,13 +71,16 @@ phase: RED
 ### 2026-03-15 - SPEC
 - Initial spec
 - Phase completed
+
+### 2026-03-15 - Plan Review
+- reviewed
 CYCLE
 
-output=$(bash "$SCRIPT" "$TMPDIR" 2>&1) && rc=$? || rc=$?
-if [ "$rc" -eq 1 ] && echo "$output" | grep -qiE "sync.plan|SYNC.PLAN"; then
-  pass "BLOCK on missing sync-plan record"
+output=$(bash "$SCRIPT" "$TMPDIR/docs/cycles/20260315_1300_active.md" 2>&1) && rc=$? || rc=$?
+if [ "$rc" -eq 0 ]; then
+  pass "PASS without a sync-plan record"
 else
-  fail "Expected BLOCK on missing sync-plan, got rc=$rc output: $output"
+  fail "Expected PASS without a sync-plan record, got rc=$rc output: $output"
 fi
 
 # T-03: BLOCK when Plan Review not recorded
@@ -1043,116 +1052,9 @@ else
 fi
 
 ########################################
-# TC-R16: SYNC-PLAN 完了記録の経路 (書く役の定義が gate の読む形を出すか)
-# gate は 1 つの "###" エントリに「SYNC-PLAN (または sync-plan)」と「Phase completed」の
-# 両方を求める。KICKOFF と Plan Review (pre-approval) の転記はどちらも単独では満たさない。
-# 書く役の定義 (agents/sync-plan.md と orchestrate の Phase Summary テンプレート) の
-# code block を取り出し、(a) の Cycle doc に足して gate に通す。
-#   (a) 対照: 足さない -> rc=1 "sync-plan not completed"
-#   (b) agents/sync-plan.md ### Step 4 区間の "### <ts> - SYNC-PLAN" block (<ts> は時刻に置換)
-#   (c) steps-subagent.md ### Phase Summary 永続化 (sync-plan→RED) 区間の block (プレースホルダのまま)
-#   (d) steps-teams.md 同上
+# 旧 TC-R16（SYNC-PLAN の完了記録を書く役の文面が gate を通るか）は外した。
+# gate が sync-plan の完了記録を求めなくなったので、固定する対象が無い（TC-R18 を参照）。
 ########################################
-
-# extract_section_fence FILE HEADING_PREFIX [FIRST_LINE_PREFIX]
-# 見出し区間 (固定文字列の前方一致、fence の外の次の "#" 見出しまで) を先に切り出し、
-# その中の fenced block のうち 1 行目が FIRST_LINE_PREFIX で始まるものの中身を出力する。
-# 見つからなければ何も出力しない (呼び出し側が setup error で FAIL する)。
-extract_section_fence() {
-  awk -v h="$2" -v p="${3:-}" '
-    /^```/ {
-      if (fence) { fence = 0; if (s && matched) { printf "%s", blk; exit } }
-      else { fence = 1; blk = ""; n = 0; matched = 0 }
-      next
-    }
-    fence {
-      if (s) { n++; if (n == 1) matched = (p == "" || index($0, p) == 1); if (matched) blk = blk $0 "\n" }
-      next
-    }
-    index($0, h) == 1 { s = 1; next }
-    s && /^##/ { exit }
-  ' "$1"
-}
-
-# build_r16_doc DIR -> DIR/plan.md と DIR/docs/cycles/20260101_0000_r16.md を作る。
-# KICKOFF はテンプレート (skills/spec/templates/cycle.md) どおり。Plan Review (pre-approval) は strict 契約を満たす。
-build_r16_doc() {
-  local dir="$1" plan_path hash
-  mkdir -p "$dir/docs/cycles"
-  plan_path="$dir/plan.md"
-  hash=$(make_fixture_plan "$plan_path")
-  {
-    printf -- '---\nphase: RED\nplan_file: %s\nupdated: 2026-01-01 00:20\n---\n' "$plan_path"
-    printf -- '# Fixture cycle R16\n\n## Progress Log\n\n'
-    printf -- '### 2026-01-01 00:00 - KICKOFF\n- Cycle doc created\n- Scope definition ready\n\n'
-    printf -- '### 2026-01-01 00:05 - Plan Review (pre-approval)\n'
-    printf -- '- codex_session_id: session-r16\n'
-    printf -- '- review_attempts:\n  - {started: 2026-01-01 00:01, completed: 2026-01-01 00:03, verdict: WARN}\n'
-    printf -- '- unresolved_blocks: なし\n'
-    printf -- '- reviewed_plan_hash: %s\n' "$hash"
-    printf -- '- verdict: WARN\n- Phase completed\n'
-  } > "$dir/docs/cycles/20260101_0000_r16.md"
-}
-
-# run_r16 DIR -> output_r16 / rc_r16 を設定する
-run_r16() {
-  output_r16=$(DEV_CREW_PLAN_DIR="$1" bash "$SCRIPT" "$1/docs/cycles/20260101_0000_r16.md" 2>&1) && rc_r16=$? || rc_r16=$?
-}
-
-# TC-R16(a): Given KICKOFF + Plan Review だけの Cycle doc, When gate 実行, Then rc=1 "sync-plan not completed"
-echo ""
-echo "TC-R16(a): control (KICKOFF + Plan Review only) -> BLOCK sync-plan not completed"
-FIXTURE_R16A="$TMPDIR/tcr16a"
-build_r16_doc "$FIXTURE_R16A"
-run_r16 "$FIXTURE_R16A"
-if [ "$rc_r16" -eq 1 ] && grep -qF -- "sync-plan not completed" <<< "$output_r16"; then
-  pass "TC-R16(a): KICKOFF + Plan Review alone BLOCKs with 'sync-plan not completed'"
-else
-  fail "TC-R16(a): expected rc=1 'sync-plan not completed', got rc=$rc_r16 output: $output_r16"
-fi
-
-# TC-R16(b): Given agents/sync-plan.md ### Step 4 区間の "### <ts> - SYNC-PLAN" block (<ts> を時刻に置換),
-# When (a) の Cycle doc に足して gate 実行, Then rc=0
-echo ""
-echo "TC-R16(b): sync-plan.md Step 4 block appended -> PASS"
-FIXTURE_R16B="$TMPDIR/tcr16b"
-build_r16_doc "$FIXTURE_R16B"
-BLOCK_R16B=$(extract_section_fence "$BASE_DIR/agents/sync-plan.md" "### Step 4" "### <ts> - SYNC-PLAN")
-if [ -z "$BLOCK_R16B" ]; then
-  fail "TC-R16(b): setup error: agents/sync-plan.md の '### Step 4' 区間に '### <ts> - SYNC-PLAN' で始まる fenced block が無い"
-else
-  { printf -- '\n'; printf '%s\n' "$BLOCK_R16B" | sed 's/<ts>/2026-01-01 00:10/'; } >> "$FIXTURE_R16B/docs/cycles/20260101_0000_r16.md"
-  run_r16 "$FIXTURE_R16B"
-  if [ "$rc_r16" -eq 0 ]; then
-    pass "TC-R16(b): sync-plan.md Step 4 block satisfies the gate"
-  else
-    fail "TC-R16(b): expected rc=0, got rc=$rc_r16 output: $output_r16"
-  fi
-fi
-
-# TC-R16(c)/(d): Given steps-subagent.md / steps-teams.md の
-# "### Phase Summary 永続化 (sync-plan→RED)" 区間の block (プレースホルダのまま),
-# When (a) の Cycle doc に足して gate 実行, Then rc=0
-for r16_kind in c:steps-subagent d:steps-teams; do
-  r16_id="${r16_kind%%:*}"
-  r16_name="${r16_kind#*:}"
-  echo ""
-  echo "TC-R16($r16_id): $r16_name.md Phase Summary (sync-plan→RED) block appended -> PASS"
-  r16_dir="$TMPDIR/tcr16$r16_id"
-  build_r16_doc "$r16_dir"
-  r16_block=$(extract_section_fence "$BASE_DIR/skills/orchestrate/$r16_name.md" "### Phase Summary 永続化 (sync-plan→RED)" "### Phase: SYNC-PLAN")
-  if [ -z "$r16_block" ]; then
-    fail "TC-R16($r16_id): setup error: $r16_name.md の '### Phase Summary 永続化 (sync-plan→RED)' 区間に '### Phase: SYNC-PLAN' で始まる fenced block が無い"
-  else
-    { printf -- '\n'; printf '%s\n' "$r16_block"; } >> "$r16_dir/docs/cycles/20260101_0000_r16.md"
-    run_r16 "$r16_dir"
-    if [ "$rc_r16" -eq 0 ]; then
-      pass "TC-R16($r16_id): $r16_name.md Phase Summary template satisfies the gate"
-    else
-      fail "TC-R16($r16_id): expected rc=0, got rc=$rc_r16 output: $output_r16"
-    fi
-  fi
-done
 
 ########################################
 # TC-R17: frontmatter plan_file の引用符
@@ -1250,6 +1152,174 @@ if [ "$rc_r17" -eq 0 ]; then
   pass "TC-R17(e): unquoted plan_file still PASSes"
 else
   fail "TC-R17(e): expected PASS (rc=0), got rc=$rc_r17 output: $output_r17"
+fi
+
+########################################
+# TC-R18: sync-plan の実行を求めない
+# 守りたいのは「承認前レビューの記録が揃い、plan が承認後に変わっていない」ことで、
+# sync-plan を流したことではない。転記は誰が書いてもよい。
+# sync-plan の記録の要求を外すと、新しい Cycle doc が旧形式の見出しだけで通るので、
+# 旧形式を許すのは strict 契約が入る前（ファイル名の日付が 20260717 より前）の doc だけにする。
+# plan_file 自体のシンボリックリンクは、信頼するディレクトリの中の名前で外を読めるので拒む。
+########################################
+
+# r18_strict_doc DOC PLAN HASH: SYNC-PLAN のエントリも "sync-plan" の語も持たない strict の転記
+r18_strict_doc() {
+  cat > "$1" <<CYCLE
+---
+phase: RED
+plan_file: $2
+updated: 2026-01-01 00:10
+---
+# Fixture cycle R18
+
+## Progress Log
+
+### 2026-01-01 00:00 - KICKOFF
+- Cycle doc created by PdM
+- Phase completed
+
+### 2026-01-01 00:05 - Plan Review (pre-approval)
+- codex_session_id: session-r18
+- review_attempts:
+  - {started: 2026-01-01 00:01, completed: 2026-01-01 00:03, verdict: WARN}
+- unresolved_blocks: なし
+- reviewed_plan_hash: $3
+- verdict: WARN
+- Phase completed
+CYCLE
+}
+
+# r18_legacy_doc DOC: plan_file も転記も無く、旧形式の Plan Review の見出しだけ
+r18_legacy_doc() {
+  cat > "$1" <<'CYCLE'
+---
+phase: RED
+updated: 2026-01-01 00:10
+---
+# Fixture legacy cycle R18
+
+## Progress Log
+
+### 2026-01-01 00:00 - SYNC-PLAN
+- Cycle doc generated
+- Phase completed
+
+### 2026-01-01 00:05 - Plan Review
+- reviewed
+CYCLE
+}
+
+# TC-R18a: Given strict の転記を持ち、SYNC-PLAN のエントリを持たない Cycle doc, When gate 実行, Then rc=0
+echo ""
+echo "TC-R18a: strict transcription without a SYNC-PLAN entry -> PASS"
+R18A="$TMPDIR/tcr18a"
+mkdir -p "$R18A/docs/cycles"
+HASH_R18A=$(make_fixture_plan "$R18A/plan.md")
+r18_strict_doc "$R18A/docs/cycles/20261209_1000_r18a.md" "$R18A/plan.md" "$HASH_R18A"
+out_r18a=$(DEV_CREW_PLAN_DIR="$R18A" bash "$SCRIPT" "$R18A/docs/cycles/20261209_1000_r18a.md" 2>&1) && rc_r18a=0 || rc_r18a=$?
+if [ "$rc_r18a" -eq 0 ]; then
+  pass "TC-R18a: a PdM-written transcription passes without sync-plan"
+else
+  fail "TC-R18a: expected rc=0, got rc=$rc_r18a output: $out_r18a"
+fi
+
+# TC-R18b: Given ファイル名が 20261209 の、旧形式の見出しだけの Cycle doc, When gate 実行,
+# Then rc=1 で、旧形式を許さない理由（20260717）が出る
+echo ""
+echo "TC-R18b: legacy-only doc dated after 20260717 -> BLOCK naming the cutoff"
+R18B="$TMPDIR/tcr18b"
+mkdir -p "$R18B/docs/cycles"
+r18_legacy_doc "$R18B/docs/cycles/20261209_1000_r18b.md"
+out_r18b=$(bash "$SCRIPT" "$R18B/docs/cycles/20261209_1000_r18b.md" 2>&1) && rc_r18b=0 || rc_r18b=$?
+if [ "$rc_r18b" -eq 1 ] && grep -qF -- '20260717' <<< "$out_r18b"; then
+  pass "TC-R18b: a new legacy-only doc BLOCKs and names the 20260717 cutoff"
+else
+  fail "TC-R18b: expected rc=1 naming 20260717, got rc=$rc_r18b output: $out_r18b"
+fi
+
+# TC-R18c: Given ファイル名が 20260315 の同じ形の Cycle doc, When gate 実行, Then rc=0（旧形式を許す）
+echo ""
+echo "TC-R18c: legacy-only doc dated before 20260717 -> PASS"
+R18C="$TMPDIR/tcr18c"
+mkdir -p "$R18C/docs/cycles"
+r18_legacy_doc "$R18C/docs/cycles/20260315_1300_r18c.md"
+out_r18c=$(bash "$SCRIPT" "$R18C/docs/cycles/20260315_1300_r18c.md" 2>&1) && rc_r18c=0 || rc_r18c=$?
+if [ "$rc_r18c" -eq 0 ]; then
+  pass "TC-R18c: an old legacy-only doc still passes"
+else
+  fail "TC-R18c: expected rc=0, got rc=$rc_r18c output: $out_r18c"
+fi
+
+# TC-R18d: Given ファイル名が日付で始まらない同じ形の Cycle doc, When gate 実行, Then rc=1
+echo ""
+echo "TC-R18d: legacy-only doc without a date prefix -> BLOCK"
+R18D="$TMPDIR/tcr18d"
+mkdir -p "$R18D/docs/cycles"
+r18_legacy_doc "$R18D/docs/cycles/legacy.md"
+out_r18d=$(bash "$SCRIPT" "$R18D/docs/cycles/legacy.md" 2>&1) && rc_r18d=0 || rc_r18d=$?
+if [ "$rc_r18d" -eq 1 ] && grep -qF -- '20260717' <<< "$out_r18d"; then
+  pass "TC-R18d: a legacy-only doc with no readable date BLOCKs"
+else
+  fail "TC-R18d: expected rc=1 naming 20260717, got rc=$rc_r18d output: $out_r18d"
+fi
+
+# TC-R18e: Given plan_file が信頼する plan ディレクトリの中のシンボリックリンク
+# （(1) 外の plan を指す、(2) 中の plan を指す）, When gate 実行,
+# Then どちらも rc=1 で、hash を計算する前にシンボリックリンクを理由に止まる
+echo ""
+echo "TC-R18e: plan_file that is a symbolic link -> BLOCK before hashing"
+R18E="$TMPDIR/tcr18e"
+mkdir -p "$R18E/docs/cycles" "$R18E/trusted" "$R18E/outside"
+make_fixture_plan "$R18E/outside/plan.md" >/dev/null
+# 外を指す場合は一致しない hash を書く。plan を読んでから止める実装なら hash の不一致が先に出るので、
+# 「読む前に止める」を区別できる
+HASH_R18E_OUT="0000000000000000000000000000000000000000000000000000000000000000"
+ln -s "$R18E/outside/plan.md" "$R18E/trusted/out-link.md"
+HASH_R18E_IN=$(make_fixture_plan "$R18E/trusted/plan.md")
+ln -s "$R18E/trusted/plan.md" "$R18E/trusted/in-link.md"
+r18e_bad=""
+for r18e_case in "out-link.md:$HASH_R18E_OUT" "in-link.md:$HASH_R18E_IN"; do
+  r18e_link="${r18e_case%%:*}"
+  r18e_hash="${r18e_case#*:}"
+  r18_strict_doc "$R18E/docs/cycles/20261209_1000_r18e.md" "$R18E/trusted/$r18e_link" "$r18e_hash"
+  out_r18e=$(DEV_CREW_PLAN_DIR="$R18E/trusted" bash "$SCRIPT" "$R18E/docs/cycles/20261209_1000_r18e.md" 2>&1) && rc_r18e=0 || rc_r18e=$?
+  if [ "$rc_r18e" -ne 1 ] || ! grep -qiF -- 'symbolic link' <<< "$out_r18e" || grep -qiE -- 'computed=|mismatch' <<< "$out_r18e"; then
+    r18e_bad="$r18e_bad [$r18e_link: rc=$rc_r18e output: $out_r18e]"
+  fi
+done
+if [ -z "$r18e_bad" ]; then
+  pass "TC-R18e: symbolic-link plan_file BLOCKs before hashing (outside and inside targets)"
+else
+  fail "TC-R18e:$r18e_bad"
+fi
+
+# TC-R18f: Given 古い日付で、旧形式の Plan Review の見出しがコードブロックの中の例にしか無い Cycle doc,
+# When gate 実行, Then rc=1（例を記録として数えない）
+echo ""
+echo "TC-R18f: legacy heading only inside a code fence -> BLOCK"
+R18F="$TMPDIR/tcr18f"
+mkdir -p "$R18F/docs/cycles"
+cat > "$R18F/docs/cycles/20260716_1200_r18f.md" <<'CYCLE'
+---
+phase: RED
+---
+# Fixture legacy cycle R18f
+
+## Example
+
+```markdown
+### 2026-07-16 12:00 - Plan Review
+- reviewed
+```
+
+## Progress Log
+CYCLE
+out_r18f=$(bash "$SCRIPT" "$R18F/docs/cycles/20260716_1200_r18f.md" 2>&1) && rc_r18f=0 || rc_r18f=$?
+if [ "$rc_r18f" -eq 1 ]; then
+  pass "TC-R18f: a fenced example heading is not counted as a review record"
+else
+  fail "TC-R18f: expected rc=1, got rc=$rc_r18f output: $out_r18f"
 fi
 
 # Summary

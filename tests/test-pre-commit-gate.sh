@@ -724,7 +724,8 @@ if [ "$G_RC" -ne 1 ] || [ -z "$run_line" ]; then
 else
   run_cmd="${run_line#Run: }"
   R13_OUT=$(bash -c "$run_cmd" 2>&1) && R13_RC=0 || R13_RC=$?
-  if [ "$R13_RC" -eq 1 ] && grep -qF "BLOCK: sync-plan not completed" <<<"$R13_OUT"; then
+  # fixture には承認前レビューの記録が無いので、本物の pre-red-gate はその不足で止まる
+  if [ "$R13_RC" -eq 1 ] && grep -qF "BLOCK: Plan Review (pre-approval) entry not found" <<<"$R13_OUT"; then
     pass "TC-R13: Run command executes pre-red-gate.sh (rc=$R13_RC)"
   else
     fail "TC-R13: Run command rc=$R13_RC output: $R13_OUT"
@@ -744,7 +745,7 @@ else
   R14_OUT=$(bash -c "${run_line#Run: }" 2>&1) || true
   if grep -qF "INJECTED" <<<"$R14_OUT"; then
     fail "TC-R14: path was evaluated by the printed command: $R14_OUT"
-  elif grep -qF "BLOCK: sync-plan not completed" <<<"$R14_OUT"; then
+  elif grep -qF "BLOCK: " <<<"$R14_OUT" && grep -qF "Active Cycle: " <<<"$R14_OUT"; then
     pass "TC-R14: Run command passes the path literally"
   else
     fail "TC-R14: Run command did not reach pre-red-gate: $R14_OUT"
