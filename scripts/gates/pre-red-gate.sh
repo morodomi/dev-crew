@@ -2,9 +2,10 @@
 # pre-red-gate.sh - Deterministic gate before RED phase
 #
 # Purpose:
-#   LLMはワークフロー手順を確率的にスキップする（sync-plan飛ばし等）。
+#   LLMはワークフロー手順を確率的にスキップする（承認前レビューの記録の欠落等）。
 #   このスクリプトはCycle docの状態を機械的に検証し、
-#   前提ステップが完了していなければREDフェーズへの遷移をBLOCKする。
+#   承認前レビューの記録が揃っていなければREDフェーズへの遷移をBLOCKする。
+#   sync-plan は任意（転記は sync-plan が書いても PdM が書いてもよい）。
 #   CONSTITUTION.md 原則6「決定論的プロセス保証」の実装。
 #
 # Usage: pre-red-gate.sh [project_root]
@@ -12,11 +13,7 @@
 #
 # Checks (code review accept-apply, cycle 20260717_1126_approval-reorder):
 #   1. Active Cycle doc exists (phase != DONE)
-#   2. sync-plan completion: heading-anchored Progress Log entry scan — at least one
-#      "### "-delimited entry (heading text + body) contains both "sync-plan"
-#      (SYNC-PLAN/sync-plan) and "Phase completed". Anchoring to entry boundaries
-#      (not a whole-doc substring-to-substring range) prevents an unrelated later
-#      entry's "Phase completed" from false-PASSing an earlier casual mention.
+#   2. (removed) sync-plan completion. sync-plan is optional.
 #   3. Plan Review completion. Two paths, gated by a strict-required discriminator:
 #      - Strict "Plan Review (pre-approval)" contract is REQUIRED when frontmatter
 #        has a `plan_file:` field OR any "### " heading contains "(pre-approval)".
@@ -35,7 +32,9 @@
 #                 file is opened/hashed — otherwise a crafted plan_file value turns
 #                 this gate into a read/hash oracle for an arbitrary file.
 #                 A value wrapped in the same quote on both ends ("..." or '...')
-#                 is unquoted first; the check then applies to the unquoted value
+#                 is unquoted first; the check then applies to the unquoted value.
+#                 A plan_file that is itself a symbolic link is rejected outright
+#                 (only the containing directory is resolved to a physical path)
 #          (vi)   plan_file contains a whole-line "## Plan Review Record" heading
 #                 (prevents a heading-less plan from hashing as "whole file" and
 #                 coincidentally matching a recorded hash)
@@ -54,7 +53,9 @@
 #                 bare BLOCK (no override) always BLOCKs
 #      - Legacy "Plan Review" heading (pre-existing cycle docs, neither plan_file
 #        frontmatter nor any "(pre-approval)" heading): weak heading-anchored
-#        presence check only, preserved for backward compatibility.
+#        presence check only, preserved for backward compatibility — allowed only
+#        when the cycle doc file name starts with a date before 20260717 (when the
+#        strict contract was introduced). Any other doc BLOCKs.
 #
 # SIGPIPE safety: every check below either reads its subject via a single direct
 # `awk '...' file` (no pipe) or captures output into a variable first and greps the
@@ -120,30 +121,11 @@ else
   exit 1
 fi
 
-# 2. sync-plan completion (heading-anchored Progress Log entry scan)
-#
-# Each "### "-delimited entry (heading line + body, up to but not including the
-# next "### " heading) is tested independently for both substrings. This replaces
-# a prior whole-doc range scan (`awk '/SYNC.PLAN|sync-plan/,/Phase completed/'`)
-# that started at ANY substring occurrence of "sync-plan" anywhere in the doc body
-# (even unrelated prose) and read through to the next "Phase completed" anywhere
-# after it — a false-PASS surface an unrelated later entry could satisfy. Single
-# direct-file awk read (no pipe): safe against SIGPIPE by construction.
-if ! awk '
-  /^### / {
-    if ((entry ~ /SYNC.PLAN/ || entry ~ /sync-plan/) && entry ~ /Phase completed/) { found=1; exit }
-    entry=$0
-    next
-  }
-  { entry = entry "\n" $0 }
-  END {
-    if (!found && (entry ~ /SYNC.PLAN/ || entry ~ /sync-plan/) && entry ~ /Phase completed/) { found=1 }
-    exit !found
-  }
-' "$ACTIVE_CYCLE"; then
-  echo "BLOCK: sync-plan not completed. Run sync-plan before RED."
-  exit 1
-fi
+# 2. (removed) sync-plan completion
+# sync-plan は任意。守るのは「承認前レビューの記録が揃い、plan が承認後に変わっていない」
+# ことで、それは下の 3 が確かめる。転記は sync-plan が書いても PdM が書いてもよい。
+# 旧い検査は「sync-plan という語と Phase completed が同じエントリにある」だけを見ていたので、
+# 「sync-plan は使わない」と書いたエントリでも通り、実行を強制できていなかった。
 
 # 3. Plan Review completion
 #
@@ -251,6 +233,12 @@ if [ -n "$pre_approval_heading_line" ]; then
     \"*\") [ "${#plan_file}" -ge 2 ] && { plan_file=${plan_file#\"}; plan_file=${plan_file%\"}; } ;;
     \'*\') [ "${#plan_file}" -ge 2 ] && { plan_file=${plan_file#\'}; plan_file=${plan_file%\'}; } ;;
   esac
+  # 境界は親ディレクトリを物理パスに解決して見るので、plan_file 自体がリンクだと、
+  # 信頼するディレクトリの中の名前で外のファイルを読めてしまう。リンクは一律に拒む
+  if [ -n "$plan_file" ] && [ -L "$plan_file" ]; then
+    echo "BLOCK: frontmatter plan_file must not be a symbolic link (trusted plan directory boundary): $plan_file"
+    exit 1
+  fi
   if [ -z "$plan_file" ] || [ ! -f "$plan_file" ]; then
     echo "BLOCK: frontmatter plan_file is missing or unreadable; cannot verify reviewed_plan_hash."
     exit 1
@@ -348,9 +336,24 @@ elif $strict_required; then
 else
   # --- Legacy "Plan Review" heading (pre-existing cycle docs, neither
   #     plan_file frontmatter nor a "(pre-approval)" heading present) ---
+  # 旧形式を許すのは strict 契約が入る前（ファイル名の日付が 20260717 より前）の doc だけ。
+  # そうしないと、新しい doc で plan_file と転記を書き忘れても見出しだけで通る。
+  # frontmatter の created は書き換えやすく旧い doc に無いこともあるので、ファイル名で決める
+  legacy_base=$(basename "$ACTIVE_CYCLE")
+  legacy_date=${legacy_base%%_*}
+  if ! [[ "$legacy_date" =~ ^[0-9]{8}$ ]] || ! [[ "$legacy_date" < "20260717" ]]; then
+    echo "BLOCK: strict Plan Review (pre-approval) contract is required: the legacy 'Plan Review' fallback is allowed only for cycle docs whose file name starts with a date before 20260717 (got: $legacy_base). Add frontmatter plan_file and a '### <ts> - Plan Review (pre-approval)' entry transcribed from the plan's Plan Review Record."
+    exit 1
+  fi
   # Heading-anchored (not whole-file substring) so casual body-text mentions of
-  # "plan-review" don't false-PASS a doc with no real record.
-  if ! grep -qE '^### .*(Plan Review|plan-review)' "$ACTIVE_CYCLE"; then
+  # "plan-review" don't false-PASS a doc with no real record. コードブロックの中の見出しは
+  # 例なので数えない（開いた文字と同じ文字で閉じる）
+  if ! awk '
+    /^(```|~~~)/ { c = substr($0, 1, 3); if (f == "") { f = c } else if (f == c) { f = "" }; next }
+    f != "" { next }
+    /^### .*(Plan Review|plan-review)/ { found = 1; exit }
+    END { exit !found }
+  ' "$ACTIVE_CYCLE"; then
     echo "BLOCK: Plan Review (pre-approval) entry not found in Progress Log. Run plan review before RED."
     exit 1
   fi

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **pre-red-gate が sync-plan の実行を求めないようにした（#320 の R2a-1）。** sync-plan は任意になった。承認前レビューの記録の strict 契約（Cycle doc の `Plan Review (pre-approval)` の転記と plan の hash の照合）は変えず、転記は sync-plan が書いても PdM が書いてもよい。外した検査は「sync-plan という語と Phase completed が同じエントリにある」だけを見ていて、「sync-plan は使わない」と書いたエントリでも通っていた
+- **旧形式（plan_file も転記も無く `Plan Review` の見出しだけ）を通すのは、ファイル名の日付が 20260717 より前の Cycle doc だけにした。** それ以外は strict 契約を求めて BLOCK する。コードブロックの中の見出しは数えない。導入先で、strict 契約の入る前の dev-crew で 2026-07-17 以降に作った Cycle doc を進行中のまま更新した場合は RED の前で止まる。そのときは plan の Record を転記するか、人間の判断で pre-commit-gate の OVERRIDE を使う
+- **plan_file 自体がシンボリックリンクなら、plan を読む前に BLOCK する。** 信頼する plan ディレクトリの中の名前で、外のファイルを読めないようにした
+- **commit が RED / GREEN / REFACTOR / REVIEW の 4 つの完了記録を求めないようにした。** COMMIT の前に求めるのは、REVIEW の完了記録、Test List の完了、pre-commit-gate の検査。外した手順の `grep -q "- $phase"` は、grep がオプションと解釈して必ず失敗していた
+
 ## [2.27.0] - 2026-12-09
 
 ### Added

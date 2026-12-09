@@ -131,46 +131,11 @@ fi
 
 `- [x] TC-` はチェック済み（完了）として扱う。DONEセクションに移動済みの `- [x]` 行は問題なし。
 
-## Progress Log Completeness Gate
-
-COMMIT前にProgress Logを検査し、全フェーズが完了記録を持っていることを確認する。
-
-### 必須フェーズ
-
-以下の4フェーズすべてに `Phase completed` 記録が必要:
-
-1. RED
-2. GREEN
-3. REFACTOR
-4. REVIEW
-
-### 判定ロジック
-
-```bash
-REQUIRED_PHASES="RED GREEN REFACTOR REVIEW"
-for phase in $REQUIRED_PHASES; do
-  if ! grep -q "- $phase" "$CYCLE_DOC" || ! grep -A5 "- $phase" "$CYCLE_DOC" | grep -q "Phase completed"; then
-    echo "BLOCK: $phase の Phase completed 記録がありません"
-    exit 1
-  fi
-done
-```
-
-### 不足時の対応
-
-| 不足フェーズ | 対応 |
-|------------|------|
-| RED | red を実行 |
-| GREEN | green を実行 |
-| REFACTOR | refactor を実行 |
-| REVIEW | review を実行 |
-
 ## Gotchas
 
 | # | 症状 | 原因 | 対策 |
 |---|------|------|------|
 | G-01 | Test List未完了でBLOCK | TODO/WIP残項目 | Completion Gate。DISCOVEREDはreviewに戻す |
-| G-02 | Progress Log不完全でBLOCK | フェーズスキップ | 4フェーズ全記録確認 |
 | G-03 | --no-verifyでhookバイパス | 禁止コマンド | no-verify-guard.shがBLOCK |
 | G-04 | 手動バージョン更新・タグ作成 | リリーススキル未使用 | Holdings側のrelease-skillを使う |
 

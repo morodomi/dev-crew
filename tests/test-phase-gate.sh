@@ -278,23 +278,9 @@ else
   fail "commit/reference.md missing Test List Completion Gate details"
 fi
 
-# TC-21: commit/SKILL.md has Progress Log Completeness Gate
-echo ""
-echo "TC-21: commit/SKILL.md has Progress Log Completeness Gate"
-if grep -q "Progress Log Completeness" "$COMMIT" && grep -q "RED.*GREEN.*REFACTOR.*REVIEW\|4.*Phase completed\|4フェーズ\|全フェーズ" "$COMMIT"; then
-  pass "commit/SKILL.md has Progress Log Completeness Gate"
-else
-  fail "commit/SKILL.md missing Progress Log Completeness Gate"
-fi
-
-# TC-22: commit/reference.md has Progress Log Completeness Gate details
-echo ""
-echo "TC-22: commit/reference.md has Progress Log Completeness Gate details"
-if grep -q "Progress Log Completeness" "$COMMIT_REF" && grep -q "RED" "$COMMIT_REF" && grep -q "GREEN" "$COMMIT_REF" && grep -q "REFACTOR" "$COMMIT_REF" && grep -q "REVIEW" "$COMMIT_REF"; then
-  pass "commit/reference.md has Progress Log Completeness Gate details"
-else
-  fail "commit/reference.md missing Progress Log Completeness Gate details"
-fi
+# 旧 TC-21・TC-22（commit が RED / GREEN / REFACTOR / REVIEW の 4 つの完了記録を求める文面）は外した。
+# 軽い流れではフェーズの儀式を求めない。COMMIT の前に求めるのは REVIEW の完了記録（TC-07 の Phase Ordering Gate）、
+# Test List の完了（TC-19・TC-20）と、pre-commit-gate.sh が確かめる REVIEW の件数・振り返り・pre-red-gate の記録
 
 ########################################
 # RED False-pass Self-proof
