@@ -9,7 +9,7 @@
 ## v2.7 Agile Loop（継続計画）
 
 > Step 1 (cycle-retrospective loop) は **v2.7.0** としてリリース済 (PR #119/#120/#121/#122)。
-> Step 1b (codify-insight) も完了。Step 1.5 以降は v2.11 リリース後に再開判断。
+> Step 1b (codify-insight) も完了。2026-12-09 に残り（Step 1.5・2・4・5）を捨て、3a・3b は P1（decision-ledger）に吸収した（docs/NEXT.md の P5）。この計画はここで閉じる。
 
 dev-crew 内 agile namespace で Cycle Retrospective + Goal Layer + Knowledge Lifecycle を吸収する。別プラグイン化しない。詳細は [ADR-002](docs/decisions/adr-cycle-retrospective.md)。
 
@@ -17,13 +17,12 @@ dev-crew 内 agile namespace で Cycle Retrospective + Goal Layer + Knowledge Li
 |------|------|------|
 | 1   | cycle-retrospective (REVIEW→DISCOVERED→retro→COMMIT, auto blocking, 抽出のみ inline) | **完了 (v2.7.0)** |
 | 1b  | codify-insight (手動起動の decide gate（2026-10 に自動起動を廃止）, codify/defer/no-codify を明示判断) | 完了 |
-| 1.5 | captured 可視化 | 一部完了: 未処理 Cycle doc 件数の通知（insight 件数ではない） |
-| 2   | search-task → agile-next 化 + Goal doc 新設 (docs/goals/) | 未着手 |
-| 3a  | Cycle doc frontmatter 最小拡張 (cycle_id/goal_id/issue_id/status/retro_status/review_verdict/verification_status) | 未着手 |
-| -   | 運用評価ポイント（Step 3a 完了後、Step 3b 以降の必要性を再判定） | - |
-| 3b  | flow metrics 構造化 (本文 ## Metrics or sidecar) | 未着手 |
-| 4   | 知見 lifecycle (codify 先 artifact に origin_cycle / evidence_count / last_validated) | 未着手 |
-| 5   | knowledge-prune (手動起動、候補列挙のみ、削除実行は通常 cycle に乗せる) | 未着手 |
+| 1.5 | captured 可視化 | 捨てた（未処理 Cycle doc 件数の通知で足りている。insight 件数の可視化は #260 と同じく実害が出てから） |
+| 2   | search-task → agile-next 化 + Goal doc 新設 (docs/goals/) | 捨てた（8 か月未着手。次に何をするかは docs/NEXT.md が担う） |
+| 3a  | Cycle doc frontmatter 最小拡張 (cycle_id/goal_id/issue_id/status/retro_status/review_verdict/verification_status) | P1 に吸収（人間の判断点は scripts/decision-ledger.sh で数える） |
+| 3b  | flow metrics 構造化 (本文 ## Metrics or sidecar) | P1 に吸収（同上） |
+| 4   | 知見 lifecycle (codify 先 artifact に origin_cycle / evidence_count / last_validated) | 捨てた（rules の出典の逆リンクと scripts/codify-landing.sh が代わりになっている） |
+| 5   | knowledge-prune (手動起動、候補列挙のみ、削除実行は通常 cycle に乗せる) | 捨てた（docs/NEXT.md の P5 が手で行う prune） |
 
 ### スコープ明文化（CONSTITUTION.md / docs/architecture.md に反映予定）
 
