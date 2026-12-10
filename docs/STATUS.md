@@ -1,11 +1,12 @@
 # dev-crew Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 ## Completed (Recent)
 
 | Date | Cycle | Type |
 |------|-------|------|
+| 2026-12-10 | 20261210_1047: r2a2b-entry-docs-optional-delegation (#320 の R2a-2b。入口の文書と導入先に配るテンプレート（AGENTS・CLAUDE・README・workflow・architecture・skill-map・spec と onboard のテンプレート・sync-plan と architect の定義・doc-mutations）を「委譲は任意、sync-plan と architect は任意」にそろえた。テストは変えずに通る。onboard の更新チェックは旧い Workflow 行に上書きを提案する。承認した plan を cycle 専用のパスに写した。R2a はこれで終わり) | refactor |
 | 2026-12-09 | 20261209_1340: r2a2a-orchestrate-optional-delegation (#320 の R2a-2a。orchestrate の委譲を任意にし、PdM が Cycle doc・テスト・実装を直接書いてよいことにした。委譲の Task の形と順は「委譲するとき」として残し、順序を固定するテストはそのまま通る。義務の文面を固定する TC-01〜03・06・25 は外した。再開は Progress Log の完了記録から。この cycle 自身を PdM の直接実行で回した。書き換えた /orchestrate は、最初の起動では古い本文が読み込まれ、時間を置いた再起動で新しい本文になり、COMMIT から再開することを確かめた) | refactor |
 | 2026-12-09 | 20261209_1110: r2a1-gate-no-sync-plan (#320 の R2a-1。pre-red-gate が sync-plan の実行を求めない。転記は PdM が書いてもよい。旧形式は 20260717 より前の Cycle doc だけ、コードブロックの中は数えない。plan_file のシンボリックリンクを拒む。commit の 4 フェーズの完了記録の要求を外した。外した検査は語の有無だけを見ていて sync-plan の実行を強制できていなかった。軽い流れで、sync-plan を使わずに作った記録の doc を直した gate に通した。承認前レビューは 2 回 BLOCK で設計を簡素化（override）、敵対的レビューは直す 2・記録のみ 2) | fix |
 | 2026-12-09 | 20261208_2346: p4-incident-replay (P4。事故のセット `docs/evals/incidents.tsv`（導入先から来た不具合 4 件、リリース後の手直し 4 件）と、過去の commit に再生する `scripts/eval-replay.sh` を追加。commit ごとに履歴付きの clone を作り、直した commit のテストを直す前の版に当てて 発火 / 発火せず / 判定できない / 対象外 に分ける。`--check` は新しい検査を直す前・直した後・今の版で流し、rc 1 だけを発火とする（`--expect-out` で出力も求める）。実物は 7 件発火・1 件対象外。承認前の Codex plan review は 2 回 BLOCK（2 回目の 3 件は人間の override）、実装後の敵対的レビューは直す 8（P1 2 件）を TC-14〜21 付きで直した。レビュー役・モデルの採点は未着手) | feat |

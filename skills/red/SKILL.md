@@ -19,7 +19,7 @@ allowed-tools: Task, Read, Write, Edit, Bash, Grep, Glob
 
 ### Pre-RED Gate (deterministic)
 
-sync-plan の完了記録（`### ... - SYNC-PLAN` の entry の `Phase completed`）と承認前の Plan Review の記録を gate で確かめる。判定は gate だけが行い、ここに awk や grep の簡易版を書かない（entry をまたいだ別の `Phase completed` で通ってしまうため）:
+承認前の Plan Review の記録の転記（必須項目の書式と plan の hash）を gate で確かめる。判定は gate だけが行い、ここに awk や grep の簡易版を書かない（entry をまたいだ別の `Phase completed` や fence の中の見出しで通ってしまうため）:
 
 ```bash
 bash "<red の Base directory>/../../scripts/gates/pre-red-gate.sh" <Cycle Doc Gate で特定した cycle doc>

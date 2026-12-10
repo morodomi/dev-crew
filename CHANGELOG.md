@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **入口の文書と導入先に配るテンプレートを「委譲は任意」にそろえた（#320 の R2a-2b）。** AGENTS.md・CLAUDE.md・README・docs/workflow.md・docs/architecture.md・docs/skill-map.md・spec の plan テンプレート・onboard のテンプレート・sync-plan と architect の定義・rules/doc-mutations から、「Edit/Write は直接行わず必ず委譲」「実装 → green-worker に委譲」と、sync-plan → architect を必須とする流れを外した。流れは `/orchestrate (Cycle doc → pre-red-gate → RED → …)` になり、PdM が Cycle doc・テスト・実装を直接書いてよく、sync-plan と architect は任意。転記の欠落は sync-plan の再実行でなく、Cycle doc を作った役が直す。docs/workflow.md と docs/skill-map.md の「pre-red-gate が sync-plan の完了を確かめる」は R2a-1 から事実と違っていたので、今の検査（承認前レビューの記録の必須項目と plan の hash）に合わせた。導入先では、onboard で新しく生成する CLAUDE.md の AI Behavior Principles から委譲の決まり（Delegation Rules）が無くなり、「委譲は任意」の節になる。既に生成済みの AGENTS.md は、onboard の更新チェックが旧い Workflow 行（orchestrate の括弧の中が sync-plan から始まる）を見つけて上書きを提案する（sync-plan を足す提案はやめた）
+
 - **orchestrate で委譲を任意にし、PdM が Cycle doc・テスト・実装を直接書いてよいことにした（#320 の R2a-2a）。** sync-plan・architect・red-worker・green-worker は「委譲するとき」の分岐として残し、委譲するかは PdM が目安（変更 200 行以上か 3 ファイル以上、並行で速くなる作業、文脈を分けたい調査）で決める。REVIEW は今までどおり実装と別の文脈の敵対的レビューで行う。直接行ったフェーズも Progress Log に完了記録を書き、Test List を移す。REFACTOR はコードの改善だけ任意で、Verification Gate と結果の記録は必須。再開は Progress Log の最後の完了記録の次からで、architect の記録は求めない（最後の pre-red-gate が PASS でなければ gate から）。teams モードは、PdM が直接進めても REVIEW の前にチームを作る。orchestrate の allowed-tools に Edit を足した。steps-subagent と steps-teams の委譲の判断の食い違いを無くした
 
 - **pre-red-gate が sync-plan の実行を求めないようにした（#320 の R2a-1）。** sync-plan は任意になった。承認前レビューの記録の strict 契約（Cycle doc の `Plan Review (pre-approval)` の転記と plan の hash の照合）は変えず、転記は sync-plan が書いても PdM が書いてもよい。外した検査は「sync-plan という語と Phase completed が同じエントリにある」だけを見ていて、「sync-plan は使わない」と書いたエントリでも通っていた

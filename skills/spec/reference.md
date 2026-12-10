@@ -46,7 +46,7 @@ awk '$0=="## Plan Review Record"{exit}{print}' plan.md | shasum -a 256
 
 計算は `scripts/gates/plan-hash.sh` が唯一の実装で、pre-approve-gate と pre-red-gate が共有する。
 
-sync-plan（一次照合）と pre-red-gate.sh（決定論的最終防衛、frontmatter `plan_file:` から再算出）で二重照合する。過去に部分文字列 split（`split("## Plan Review Record")`）による誤 hash が発生した実例あり — 必ず「行全体一致」で判定すること。
+承認前は pre-approve-gate.sh、承認後は pre-red-gate.sh（決定論的最終防衛、frontmatter `plan_file:` から再算出）が plan-hash.sh で照合する。sync-plan を使ったときは sync-plan も照合する。過去に部分文字列 split（`split("## Plan Review Record")`）による誤 hash が発生した実例あり — 必ず「行全体一致」で判定すること。
 
 ### Codex 不在時
 
@@ -521,8 +521,8 @@ planファイルに記録するTDDコンテキストのテンプレート:
 ```markdown
 ## TDD Context
 
-- Workflow: TDD (plan-review → sync-plan → RED → GREEN → REFACTOR → REVIEW → COMMIT)
-- Cycle doc: sync-plan エージェントが docs/cycles/ に作成
+- Workflow: TDD (plan-review → approve → /orchestrate: Cycle doc（PdM か sync-plan）→ RED → GREEN → REFACTOR → REVIEW → COMMIT)
+- Cycle doc: 承認後に orchestrate で PdM が docs/cycles/ に作る（sync-plan に任せてもよい）
 - Feature: [feature name (3-5 words)]
 
 ### Environment
@@ -566,11 +566,12 @@ planファイルに記録するTDDコンテキストのテンプレート:
 
 ## Post-Approve Action
 
-approve後は `/orchestrate` を起動する。orchestrate が全フェーズを管理する:
-- sync-plan → Cycle doc 生成（Step 8 の記録を転記）
-- architect: 設計レビュー（Design Review Gate）+ Post-Transfer Verification（転記検証）
+approve後は `/orchestrate` を起動する（プロンプトベースの規律。hook による強制ではない）。orchestrate の中で:
+- Cycle doc: PdM が直接作る（Step 8 の記録を転記）
+- sync-plan（任意）: Cycle doc の生成を任せるときに使う
+- architect（任意）: 設計レビュー（Design Review Gate）+ Post-Transfer Verification（転記検証）
 
-Edit/Write は直接行わず、必ず /orchestrate に委譲する（プロンプトベースの規律。hook による強制ではない）。
+orchestrate の中では、PdM が Cycle doc・テスト・実装を直接書いてよい（委譲は任意）。レビューは実装と別の文脈の敵対的レビューに任せる。
 ```
 
 この後、plan mode内で探索・設計・Test List定義・QAチェック・Step 8（承認前レビュー）を続行する。

@@ -3,8 +3,10 @@
 ## Overview
 
 dev-crewは、AI開発チームをClaude Code Pluginとして実現する。
-PdM（プロダクトマネージャー）がワークフロー全体をオーケストレートし、
-Engineer、Designer、Security Auditorが各フェーズを担当する。
+PdM（プロダクトマネージャー）がワークフロー全体をオーケストレートする。
+PdM は Cycle doc・テスト・実装を直接書いてよく、各フェーズを Engineer、
+Designer、Security Auditor の agent に委譲するかは任意。レビューは実装と
+別の文脈の敵対的レビューに任せる。
 
 ## System Architecture
 
@@ -31,12 +33,12 @@ User
 ├──────────────────────────────────────────────┤
 │  normal mode (実行フェーズ)                   │
 │  ┌──────────────────────────┐                 │
-│  │ SYNC-PLAN                │                 │
+│  │ Cycle doc 作成 (PdM 直接 / sync-plan 任意)│
 │  │  → Plan Review Record 転記 + Cycle doc 生成│
 │  └──────────────────────────┘                 │
 │       │                                       │
 │  ┌──────────────────────────┐                 │
-│  │ architect (Post-Transfer Verification) │    │
+│  │ architect (任意。Post-Transfer Verification)│
 │  └──────────────────────────┘                 │
 │       │                                       │
 │  ■ pre-red-gate.sh (決定論的ゲート)           │
@@ -123,8 +125,8 @@ Phase N 完了
 
 | Transition | Persist | Restore |
 |------------|---------|---------|
-| plan mode → sync-plan | planファイル (scope, env, Test List) | planファイル |
-| sync-plan -> RED | Cycle doc (Test List) | Cycle doc + Test List |
+| plan mode → Cycle doc 作成 | planファイル (scope, env, Test List) | planファイル |
+| Cycle doc 作成 -> RED | Cycle doc (Test List) | Cycle doc + Test List |
 | RED Stage 1-2 | Formal Test Plan in Cycle doc | Cycle doc + Test Plan |
 | RED Stage 3 -> GREEN | Test files (on disk) | Cycle doc + test files |
 | GREEN -> REFACTOR | Implementation (on disk) | Cycle doc + source files |
@@ -142,9 +144,9 @@ Phase N 完了
 
 ## Session Continuity
 
-### Orchestrate Mode (Task()分離)
+### Orchestrate Mode
 
-Task()委譲で各フェーズのcontextは自動分離。PdMが直接Phase SummaryをCycle docに書き込む。
+委譲は任意。Task() で委譲したフェーズの context は自動分離される。PdM が直接書いたフェーズは PdM の context に残るので、Phase Summary を Cycle doc に書き、compact の後は Cycle doc から復元する。
 
 ### Manual Mode (PreCompact)
 

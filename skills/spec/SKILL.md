@@ -25,7 +25,7 @@ plan mode内でTDDコンテキストを設定し、planファイルに記録す�
 
 ## Restrictions
 
-- planファイルへの記録のみ（Cycle docはsync-planで作成）
+- planファイルへの記録のみ（Cycle doc は承認後に orchestrate で作る。PdM が直接、sync-plan は任意）
 - No implementation planning（plan modeの探索・設計で行う）/ No test/implementation code
 
 ## Workflow
@@ -88,7 +88,7 @@ plan の `## 受け入れ条件` に条件ごとの確かめ方を書き、`bash
 
 **Step 7.2: Forced Recall** — 設計で Files to Change が確定した直後（Step 8 の前）に `bash "<spec の Base directory>/../../scripts/recall-candidates.sh" . <変更予定ファイル...>` を実行し、上位候補を助言者形式で plan の `## Recall` に記録（0 件時は「関連する過去サイクルなし」）。詳細: [reference.md](reference.md#forced-recall)
 
-→ review --plan → Step 8（承認前 Codex plan review）→ approve（ExitPlanMode）→ 自動orchestrate（sync-plan→RED→GREEN→...）
+→ review --plan → Step 8（承認前 Codex plan review）→ approve（ExitPlanMode）→ 自動orchestrate（Cycle doc→RED→GREEN→...）
 
 ### Step 8: Pre-Approval Plan Review (Codex)
 
