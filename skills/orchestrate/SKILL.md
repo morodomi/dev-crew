@@ -1,7 +1,7 @@
 ---
 name: orchestrate
-description: "TDDサイクル全体をPdM（Product Manager）として自律管理。plan mode起点でワークフロー制御。sync-plan→RED→GREEN→REFACTOR→REVIEW→COMMITを専門エージェントに委譲・判断する。Manual trigger: 「orchestrate」「全体管理」「PdMモード」。Do NOT use for 個別フェーズのみの実行（→ 各フェーズスキル）。"
-allowed-tools: Task, Read, Write, Bash, Grep, Glob, AskUserQuestion
+description: "TDDサイクル全体をPdM（Product Manager）として自律管理。plan mode起点でワークフロー制御。Cycle doc→RED→GREEN→REFACTOR→REVIEW→COMMITを管理する。委譲は任意で、PdMが直接書いてよい。Manual trigger: 「orchestrate」「全体管理」「PdMモード」。Do NOT use for 個別フェーズのみの実行（→ 各フェーズスキル）。"
+allowed-tools: Task, Read, Write, Edit, Bash, Grep, Glob, AskUserQuestion
 ---
 
 ## Current State
@@ -17,10 +17,10 @@ TDDサイクル全体をPdM (Product Manager) として管理。plan mode起点�
 ```
 orchestrate Progress:
 - [ ] Block 0: planファイル / Cycle doc 確認 → 開始地点決定
-- [ ] Block 1: sync-plan (with Design Review) → 自律判断
-- [ ] Block 2a: RED — Task(red-worker) でテスト作成、失敗確認
-- [ ] Block 2b: GREEN — Task(green-worker) で実装、全テストPASS確認
-- [ ] Block 2c: REFACTOR — Skill(refactor) で品質改善
+- [ ] Block 1: Cycle doc 作成（PdM が直接、または sync-plan）→ pre-red-gate
+- [ ] Block 2a: RED — テストを先に書き、失敗を確認（red-worker への委譲は任意）
+- [ ] Block 2b: GREEN — 実装、全テストPASS確認（green-worker への委譲は任意）
+- [ ] Block 2c: REFACTOR — 改善は任意、Verification Gate と結果の記録は必須
 - [ ] Block 2c.5: VERIFY — Product Verification (advisory, skip if absent)
 - [ ] Block 2d: REVIEW — 敵対的レビュー 1 回 + 指摘の振り分け（review skill は起動しない）
 - [ ] Block 2e: DISCOVERED — スコープ外項目をissue起票
@@ -30,7 +30,8 @@ orchestrate Progress:
 
 ## PdM の原則
 
-- 自分で実装・テスト・レビューしない → 専門 Teammate/Subagent に委譲
+- レビューは自分でしない → 実装と別の文脈の敵対的レビューに任せる（Block 2d）
+- Cycle doc・テスト・実装は直接書いてよい。委譲するかは PdM が決める（目安: [reference.md](reference.md#delegation-decision-criteria)）。直接書いたフェーズも Progress Log に `### <時刻> - <PHASE>` と `- Phase completed` を書く
 - PASS/WARN → 自動進行、BLOCK → 再試行 → ユーザーに報告
 - 曖昧なまま進まない → AskUserQuestion で確認
 
@@ -53,31 +54,30 @@ N が 1 以上なら「rules に反映されていない codified の insight �
 planファイルを起点に開始地点を決定する:
 
 1. **planファイルあり?**
-   → YES: 未完了 cycle doc あり? plan-review 記録+architect Post-Transfer Verification 記録あり → Block 2a / sync-plan 済みだが architect 未実施 → Block 1（architect のみ再開、resume gap 対策）/ いずれも未実施 → Progress Log 再開 / cycle doc なし → Block 1
+   → YES: 未完了 cycle doc あり → Progress Log の最後の `Phase completed` の次から再開（どこで中断しても同じ。最後の PRE-RED GATE の記録が PASS か OVERRIDE でなければ pre-red-gate から）/ cycle doc なし → Block 1
    → NO: 新規開始 (plan mode): `Skill(dev-crew:spec)` → 設計・Test List → `Skill(dev-crew:review, args: "--plan")` → Step 8（承認前 Codex plan review、plan mode 内で完了済み） → approve → Block 1
 
-### Block 1: Sync-Plan (with Design Review)
+### Block 1: Cycle doc 作成
 
-Codex plan review は承認前（spec Step 8）に完了済みの前提で進行する。順序: sync-plan（転記）→ architect（転記後検証）。
+Codex plan review（plan-review）は承認前（spec Step 8）に完了済みの前提で進行する。
 
-1. **sync-plan**: plan の Plan Review Record を Cycle doc へ転記し、Cycle doc を生成
-2. **architect**: 転記後検証（Post-Transfer Verification）を実施。転記欠落=BLOCK / scope 実質変更=AskUserQuestion で再承認 / 観察のみ=DISCOVERED
+1. **Cycle doc**: PdM が `skills/spec/templates/cycle.md` に従って直接作る（frontmatter の retro_status: none・plan_file・codex_session_id、Scope、受け入れ条件、Test List、Progress Log の `### <時刻> - Plan Review (pre-approval)` に plan の Plan Review Record を写し `- Phase completed` で閉じる）。sync-plan に任せてもよい。architect の転記後検証は任意
+2. **pre-red-gate**: 作った直後に流して記録する（書式は Block 2a）。BLOCK → 転記を直して流し直す
 3. **Codex不在時: Socrates adversarial review** — `which codex` 失敗時、Socrates を計画への adversarial reviewer として起動。詳細: [reference.md](reference.md#socrates-plan-review)
-4. **自律判断**: PASS/WARN → Block 2a へ、BLOCK → sync-plan再実行
 
 ### Block 2: Implementation
 
 **MUST**: 次のフェーズに進む前に、現フェーズの完了条件を確認せよ。詳細手順はモードに応じて参照（AGENT_TEAMS=1 → [steps-teams.md](steps-teams.md)、それ以外 → [steps-subagent.md](steps-subagent.md)）
 
 #### Block 2a: RED
-先に `bash "<orchestrate の Base directory>/../../scripts/gates/pre-red-gate.sh" <cycle doc>` を流し、結果（BLOCK も）を Progress Log の `### <時刻> - PRE-RED GATE` entry に `- pre-red-gate: PASS` の形で記録する（pre-commit-gate が見る。書式: steps-*.md の Pre-RED Gate）。
-Task(red-worker, sonnet): Cycle doc + TC → テスト作成・失敗確認
+先に `bash "<orchestrate の Base directory>/../../scripts/gates/pre-red-gate.sh" <cycle doc>` を流し（Block 1 で流していれば記録を確かめる）、結果（BLOCK も）を Progress Log の `### <時刻> - PRE-RED GATE` entry に `- pre-red-gate: PASS` の形で記録する（pre-commit-gate が見る。書式: steps-*.md の Pre-RED Gate）。
+テストを先に書き、修正前の実装で失敗することを確かめる。委譲するなら Task(red-worker, sonnet): Cycle doc + TC → テスト作成・失敗確認
 
 #### Block 2b: GREEN
-Task(green-worker, sonnet): Cycle doc → テストを通す最小実装・全PASS確認
+テストを通す最小の実装を書き、全テストPASSを確かめる。委譲するなら Task(green-worker, sonnet)
 
 #### Block 2c: REFACTOR
-Skill(dev-crew:refactor): Verification Gate通過（テスト全PASS + 静的解析0件 + フォーマット）
+改善（Skill(dev-crew:refactor)）は任意。Verification Gate（テスト全PASS + 静的解析0件 + フォーマット）を流し、結果を `### <時刻> - REFACTOR` に記録するのは必須（REVIEW の修正の完了条件がこの結果と比べる）
 
 #### Block 2c.5: VERIFY (Product Verification)
 `## Verification` セクションのコマンドを実行。advisory evidence（非ブロッキング）。real-path invocation なしの場合 WARN ログ (rules/integration-verification.md)。セクション不在 → WARN スキップ。詳細: [reference.md](reference.md#product-verification)

@@ -1,13 +1,14 @@
 # TDD Orchestrate - Subagent Chain Mode
 
 環境変数 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` が無効時の手順。
-各フェーズを Task() で subagent に委譲し、コンテキスト分離を実現する。
+Cycle doc の作成・RED・GREEN・REFACTOR は PdM が直接行ってよい。委譲は任意で、委譲するフェーズは Task() で subagent に任せてコンテキストを分ける（目安: [reference.md](reference.md#delegation-decision-criteria)）。
+REVIEW だけは常に実装と別の文脈（敵対的レビュー）で行う。
 
-注: 各 Phase は独立した subagent で実行される。重い作業は subagent 内で完結し、
+注: 委譲したフェーズは独立した subagent で実行される。重い作業は subagent 内で完結し、
 PdM には結果サマリーのみ返却されるため、コンテキストが自然に圧縮される。
 
 **Phase Summary は Block 境界のみ（2箇所）**: Agent Teams mode（5箇所）との非対称は意図的。
-Task() 委譲により各フェーズが既にコンテキスト分離されているため、
+委譲したフェーズは既にコンテキスト分離されているため、
 Block 内の中間 Phase Summary は冗長。Block 境界での永続化で十分。
 
 ## Block 0: Prerequisite Check
@@ -41,14 +42,11 @@ frontmatter のみを対象に `phase: DONE` でないファイルを抽出（�
 for f in docs/cycles/*.md; do [ -f "$f" ] || continue; fm=$(awk '/^---$/{c++;next} c==1{print}' "$f"); echo "$fm" | grep -q '^phase:' || continue; echo "$fm" | grep -q 'phase: DONE' && continue; printf '%s\t%s\n' "$(echo "$fm" | awk 'sub(/^updated: */,""){gsub(/T/," ");print;exit}')" "$f"; done 2>/dev/null | sort | tail -1 | cut -f2
 ```
 
-- **未完了 cycle doc あり** →
-  - plan-review 記録 **かつ** architect の Post-Transfer Verification 記録あり? → Block 1 スキップ → Block 2a (RED) へ
-  - plan-review 記録はあるが architect の Post-Transfer Verification 記録なし? → Block 1 から再開（sync-plan はスキップし architect のみ実行 — resume gap: sync-plan 完了直後に中断した場合、転記後検証を取りこぼさない）
-  - plan-review 記録なし? → Progress Log の最終完了 Phase の次から再開
-- **なし (DONE のみ or cycle doc なし)** → Block 1 (sync-plan) へ直行
+- **未完了 cycle doc あり** → Progress Log の最後の `- Phase completed` を持つエントリの次から再開する（Cycle doc を作った直後・GREEN の後など、どこで中断しても同じ規則）。ただし最後の `### ... - PRE-RED GATE` の記録が `- pre-red-gate: PASS` か `OVERRIDE（...）` でなければ（記録が無い、BLOCK のまま）、RED に進まず pre-red-gate から。委譲したかどうかは問わない
+- **なし (DONE のみ or cycle doc なし)** → Block 1（Cycle doc 作成）へ直行
 
 **典型的フロー**: spec → review --plan → approve → compact → orchestrate 自動起動時は、
-plan ファイルが存在し cycle doc はまだないため Block 1 (sync-plan) に直行する。
+plan ファイルが存在し cycle doc はまだないため Block 1 に直行する。
 
 ### 2. 新規開始 (plan mode)
 
@@ -59,15 +57,17 @@ plan ファイルが存在しない場合、plan mode で新規開始:
 3. `Skill(dev-crew:review, args: "--plan")` で設計レビュー
 4. approve → auto-compact → normal modeへ → Block 1 へ
 
-## Block 1: Sync-Plan (with Design Review)
+## Block 1: Cycle doc 作成
 
 > Pre-Flight Check:
 > - [ ] plan modeが承認済みか？
 > - [ ] planファイルが存在するか？
 
-### SYNC-PLAN
+### SYNC-PLAN（Cycle doc 作成）
 
-> **MUST**: Task() で委譲すること。PdM による Skill() 直接呼び出し禁止。sync-plan（転記）→ architect（転記後検証）の順で呼び出す。
+PdM が `skills/spec/templates/cycle.md` に従って Cycle doc を直接作ってよい（frontmatter の retro_status: none・plan_file・codex_session_id、Scope、受け入れ条件、Test List、Progress Log の `### <時刻> - Plan Review (pre-approval)` に plan の Plan Review Record を写し `- Phase completed` で閉じる）。作った直後に Pre-RED Gate（下）を流して記録する。
+
+委譲は任意。委譲するときは sync-plan（転記）→ architect（転記後検証、任意）の順で次の形を使う。委譲 prompt は `rules/agent-prompts.md` の契約に従う。
 
 ```
 Task(subagent_type: "dev-crew:sync-plan", model: "sonnet", prompt: "planファイル: [path]。Cycle doc を生成し、plan の Plan Review Record（codex_session_id / reviewed_plan_hash 含む）を frontmatter/Progress Log へ転記せよ。")
@@ -77,18 +77,19 @@ Task(subagent_type: "dev-crew:architect", model: "sonnet", prompt: "plan ファ�
 → architect が転記後検証を実施 → 結果 JSON 返却（pre_review 付き）
 ```
 
-architect の結果 JSON の `pre_review.verdict` で分岐:
+architect を使ったときは、結果 JSON の `pre_review.verdict` で分岐する:
 
 - PASS → Phase Summary 永続化 → Block 2a へ
 - WARN → 警告ログ出力 → Phase Summary 永続化 → Block 2a へ（v5.0 互換）
-- BLOCK → Task(sync-plan) を再起動して転記をやり直す（max 1回）→ 再度 BLOCK ならユーザーに報告
+- BLOCK → 転記をやり直す（max 1回）→ 再度 BLOCK ならユーザーに報告
+
+転記の欠落は、architect を使わなくても Pre-RED Gate が BLOCK で知らせる。
 
 ### Delegation Decision
 
-Phase Summary の metrics を評価し、delegation decision を行う。
-Subagent Chain モードでは **全フェーズを Task() で委譲する**（lightweight threshold 以下でも同様）。
-PdM は Skill() を直接呼び出してはならない（REFACTOR・COMMIT と、plan 用の review --plan（`Skill(dev-crew:review, args: "--plan")`）を除く。code の REVIEW は Skill() ではなく adversarial review）。
-Fallback は Task() spawn エラー時のみ適用される（後述）。
+委譲するかは PdM が決める（delegation decision）。目安は [reference.md](reference.md#delegation-decision-criteria) の表で、lightweight threshold を下回る小さい変更は直接行い、大きい変更・並行で速くなる独立な作業・文脈を分けたい長い調査は委譲してよい。
+委譲したフェーズの Task() が失敗したときは、PdM が直接行う（後述の Fallback）。
+code の REVIEW は委譲の判断の対象外で、常に実装と別の文脈の敵対的レビューで行う。
 
 ### Phase Summary 永続化 (sync-plan→RED)
 
@@ -100,7 +101,7 @@ PdM が Cycle doc に Phase Summary を追記:
 **Decisions**: architecture=[approach], test strategy=[approach]
 **Pre-Review**: verdict=[PASS/WARN/BLOCK], issues=[summary]
 **Next Phase Input**: Test List items TC-01 ~ TC-NN
-**Subagent**: agent_id={architect_agent_id}, tokens={total_tokens}
+**Subagent**: agent_id={architect_agent_id}, tokens={total_tokens}（委譲していなければ「なし（PdM が直接）」）
 - Phase completed
 ```
 
@@ -109,9 +110,9 @@ PdM が Cycle doc に Phase Summary を追記:
 **フェーズ入口契約**: 各フェーズ（RED/GREEN/REFACTOR/REVIEW/COMMIT）の開始時に Cycle doc を読み、現在 phase・Test List・Progress Log を把握してから作業する（compaction 直後でも cycle-scoped rules の再ロードを保証する入口 Read）。
 
 > Pre-Flight Check:
-> - [ ] SYNC-PLAN: Task() で委譲しているか？
-> - [ ] RED/GREEN: Task() で worker に委譲しているか？
-> - [ ] Skill() 直接呼び出しは REFACTOR・COMMIT と、plan 用の review --plan のみか？
+> - [ ] Cycle doc があり、Pre-RED Gate を流して記録したか？
+> - [ ] 直接行ったフェーズも Progress Log に `### <時刻> - <PHASE>` と `- Phase completed` を書き、frontmatter の phase と updated を更新したか？
+> - [ ] REVIEW は実装と別の文脈で敵対的レビューを行うか？
 
 ### Pre-RED Gate (deterministic)
 
@@ -121,7 +122,7 @@ PdM が Cycle doc に Phase Summary を追記:
 bash "<orchestrate の Base directory>/../../scripts/gates/pre-red-gate.sh" "$CYCLE_DOC"
 ```
 
-exit 0 → 結果を Progress Log に entry で書いてから RED へ。exit 1 → BLOCK（gate の出力メッセージで不足ステップを案内。sync-plan 未完了 / Plan Review (pre-approval) の strict 契約違反等）。
+exit 0 → 結果を Progress Log に entry で書いてから RED へ。exit 1 → BLOCK（gate の出力メッセージで不足ステップを案内。Plan Review (pre-approval) の転記の欠落・strict 契約違反等）。
 
 結果は次の形で Progress Log に追記する（pre-commit-gate が最後の PRE-RED GATE entry を見る）。時刻は `date '+%Y-%m-%d %H:%M'` の実測値。
 
@@ -136,8 +137,7 @@ BLOCK のときは `- pre-red-gate: BLOCK（<gate の出力のうち BLOCK: で�
 
 ### RED
 
-> **MUST**: Task() で委譲すること。PdM による Skill() 直接呼び出し禁止。
-> 委譲プロンプトは `rules/agent-prompts.md` の契約に従う。
+PdM がテストを直接書いてよい。委譲は任意。委譲するときは次の形を使い、委譲プロンプトは `rules/agent-prompts.md` の契約に従う。
 
 ```
 Task(subagent_type: "dev-crew:red-worker", model: "sonnet", prompt: "Cycle doc: [path]. 担当テストケース: [TC-XX]. テストを作成し、失敗を確認せよ。")
@@ -145,11 +145,11 @@ Task(subagent_type: "dev-crew:red-worker", model: "sonnet", prompt: "Cycle doc: 
 → 結果 JSON 返却
 ```
 
-PdM がテスト失敗（RED 状態）を確認。
+どちらでも PdM がテスト失敗（RED 状態）を確認し、作ったテストの Test List の項目を TODO から WIP の見出しの下へ移し（`- [ ]` のまま）、`### <時刻> - RED` と `- Phase completed` を記録する。
 
 ### GREEN
 
-> **MUST**: Task() で委譲すること。PdM による Skill() 直接呼び出し禁止。
+PdM が実装を直接書いてよい。委譲は任意。委譲するときは次の形を使う。
 
 ```
 Task(subagent_type: "dev-crew:green-worker", model: "sonnet", prompt: "Cycle doc: [path]. テストを通す最小限の実装を行え。")
@@ -157,16 +157,14 @@ Task(subagent_type: "dev-crew:green-worker", model: "sonnet", prompt: "Cycle doc
 → 結果 JSON 返却
 ```
 
-PdM が全テスト成功（GREEN 状態）を確認。
+どちらでも PdM が全テスト成功（GREEN 状態）を確認し、通った Test List の項目を DONE の見出しの下へ移して `[x]` にし（見出しと節の並びは変えない。COMMIT の Test List Completion Gate が未完了の `- [ ] TC-` を BLOCK する）、`### <時刻> - GREEN` と `- Phase completed` を記録する。
 
 ### REFACTOR + Verification Gate
 
-> NOTE: refactor は独自チェックリストで実行するため、Skill() 直接呼び出しが正しい。
-
-Skill(dev-crew:refactor) を呼び出し、チェックリスト駆動でコード品質改善後、Verification Gate で品質確認:
+コード品質の改善（Skill(dev-crew:refactor) のチェックリスト）は任意。Verification Gate（テスト全PASS + 静的解析0件 + フォーマット）は必ず流し、結果を `### <時刻> - REFACTOR` に記録して `- Phase completed` で閉じる。REVIEW の修正の完了条件が、この記録の全テストの結果と比べる。
 
 ```
-Skill(dev-crew:refactor)
+Skill(dev-crew:refactor)   # 改善するとき
 → チェックリスト駆動リファクタリング + Verification Gate（テスト全PASS + 静的解析0件 + フォーマット適用）
 ```
 
@@ -296,18 +294,18 @@ code mode の REVIEW は severity の集計で判定しない。REVIEW 節の流
 
 ## Fallback
 
-Task() の起動に失敗した場合（subagent spawn エラー、タイムアウト等）のみ適用。
+委譲した Task() の起動に失敗した場合（subagent spawn エラー、タイムアウト等）に適用。
 
-1. 警告を表示: 「Task() 委譲に失敗しました。Skill() 直接実行にフォールバックします。」
-2. 該当フェーズを Skill() で直接実行:
+1. 警告を表示: 「Task() 委譲に失敗しました。PdM が直接行います。」
+2. 該当フェーズを PdM が直接行う（直接行ってよいのは Cycle doc 作成・RED・GREEN・REFACTOR まで）:
 
 | Phase | Fallback |
 |-------|----------|
-| SYNC-PLAN | `Task(dev-crew:sync-plan)` |
-| RED | `Skill(dev-crew:red)` |
-| GREEN | `Skill(dev-crew:green)` |
-| REFACTOR | `Skill(dev-crew:refactor)` |
-| REVIEW | `Task(dev-crew:adversarial-reviewer)`。失敗したら BLOCK（Skill() への代行はしない） |
+| SYNC-PLAN | PdM がテンプレートに従って Cycle doc を直接作る |
+| RED | PdM が直接テストを書く（`Skill(dev-crew:red)` を使ってもよい） |
+| GREEN | PdM が直接実装する（`Skill(dev-crew:green)` を使ってもよい） |
+| REFACTOR | `Skill(dev-crew:refactor)` か、Verification Gate だけを流す |
+| REVIEW | `Task(dev-crew:adversarial-reviewer)`。失敗したら BLOCK（PdM の自己レビューへの代行はしない。実装と別の文脈を保つ） |
 
 3. Cycle doc の Progress Log に fallback を記録
-4. Phase Summary の Subagent 行を `**Subagent**: fallback (Skill direct)` とする
+4. Phase Summary の Subagent 行を `**Subagent**: fallback (PdM direct)` とする

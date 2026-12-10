@@ -920,17 +920,9 @@ else
   fail "TC-24: steps-teams.md REVIEW lacks 他の worker に作業ツリーを書かせない"
 fi
 
-# TC-25: steps-subagent の Skill() 許容リストに plan 用の review --plan
-echo ""
-echo "TC-25: steps-subagent.md Skill() allow-list (rule line and Pre-Flight) includes review --plan"
-sub_text=$(cat "$STEPS_SUB" 2>/dev/null || true)
-rule_line=$(printf '%s\n' "$sub_text" | grep -F "Skill() を直接呼び出してはならない（" || true)
-pre_line=$(printf '%s\n' "$sub_text" | grep -F "Skill() 直接呼び出しは" || true)
-if [ "$(count_in "$rule_line" "review --plan")" -ge 1 ] && [ "$(count_in "$pre_line" "review --plan")" -ge 1 ]; then
-  pass "TC-25: review --plan is in both allow-lists"
-else
-  fail "TC-25: rule line has review --plan=$(count_in "$rule_line" "review --plan"), Pre-Flight line has it=$(count_in "$pre_line" "review --plan")"
-fi
+# 旧 TC-25（steps-subagent の「Skill() を直接呼び出してはならない」の許容リストに review --plan）は外した。
+# 委譲が任意になり、PdM が Skill() を直接呼ぶことの禁止そのものが無くなった。code の REVIEW で
+# review skill を呼ばないことは TC-06 が固定する。
 
 # TC-26: pre-commit-gate の旧文言を新しい流れに（判定ロジックは変えない: TC-09 の rc 検査がそれを守る）
 echo ""

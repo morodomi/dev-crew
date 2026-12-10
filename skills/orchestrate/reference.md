@@ -43,16 +43,15 @@ orchestrate は起動しない。人間が /dev-crew:codify-insight を呼ぶ。
 
 TaskCreate で TDD サイクルのタスクを登録する。各 Block 開始時に TaskUpdate(status: "in_progress")、完了時に TaskUpdate(status: "completed")。
 
-1. sync-plan (Cycle doc 生成 + Plan Review Record 転記。Codex plan review 自体は承認前の spec Step 8 で完了済み)
-2. architect (転記後検証 / Post-Transfer Verification)
-3. RED (テスト作成)
-4. GREEN (実装)
-5. REFACTOR (品質改善)
-6. REVIEW (コードレビュー)
-7. cycle-retrospective (失敗-成功 insight 抽出)
-8. COMMIT (コミット)
+1. Cycle doc 作成 (PdM が直接、または sync-plan。Plan Review Record の転記を含む。Codex plan review 自体は承認前の spec Step 8 で完了済み) + pre-red-gate
+2. RED (テスト作成)
+3. GREEN (実装)
+4. REFACTOR (Verification Gate と結果の記録。改善は任意)
+5. REVIEW (実装と別の文脈の敵対的レビュー)
+6. cycle-retrospective (失敗-成功 insight 抽出)
+7. COMMIT (コミット)
 
-**MUST**: 8件全て登録すること。architect の転記後検証と cycle-retrospective を省略しない。
+7 件を登録する。cycle-retrospective を省略しない。architect の転記後検証は任意で、使うときは 1 の後に足す。
 
 ## Block 2f: RETROSPECTIVE {#block-2f}
 
@@ -81,21 +80,18 @@ Skill(dev-crew:cycle-retrospective)
 |------|------|
 | plan mode管理 | INIT + 探索・設計・Test ListをplanファイルでABLOCK 時のエスカレーション |
 | 自律判断 | PASS/WARN/BLOCK を自分で判定し、次 Phase へ自動進行 |
-| Phase orchestration | 専門家の spawn/shutdown、Phase 間遷移 |
-| Context 管理 | Cycle doc 読み書き、Phase 状態追跡 |
+| Phase orchestration | Phase 間遷移。委譲するときは専門家の spawn/shutdown |
+| Context 管理 | Cycle doc の作成・読み書き、Phase 状態追跡（直接行ったフェーズも完了記録を書く） |
+| 実装・テスト | Cycle doc・テスト・実装を直接書いてよい。委譲するかは下の Delegation Decision Criteria で決める |
 | Verification Gate | テスト実行、成功/失敗確認 |
 | Git 操作 | commit, status, diff |
 | DISCOVERED issue 起票 | スコープ外の DISCOVERED 項目を GitHub issue に起票 |
 
 ### やらないこと
 
-| 禁止 | 委譲先 |
+| 禁止 | 代わりに |
 |------|--------|
-| 実装コード作成 | green-worker |
-| テストコード作成 | red-worker |
-| Cycle doc生成 | architect (sync-plan) |
-| コードレビュー | reviewer |
-| コード品質改善 | refactor (checklist-driven) |
+| 自分の実装を自分でレビューする | 実装と別の文脈の敵対的レビュー（[adversarial-review.md](adversarial-review.md)） |
 | 推測で進む | AskUserQuestion |
 
 ## Phase Ownership
@@ -103,26 +99,27 @@ Skill(dev-crew:cycle-retrospective)
 | Phase | Owner | 委譲先 |
 |-------|-------|--------|
 | SPEC (plan mode) | PdM (Lead) 直接実行 | Skill(spec) |
-| SYNC-PLAN (転記) → Post-Transfer Verification | PdM → sync-plan → architect | Task(sync-plan) 転記 + Task(architect) 転記後検証 |
-| RED | PdM → N red-worker | 並列テスト作成 |
-| GREEN | PdM → N green-worker | 並列実装 |
-| REFACTOR | PdM → refactor (checklist-driven) | Skill(refactor) |
+| SYNC-PLAN (Cycle doc 作成・転記) | PdM 直接（任意で sync-plan、転記後検証は任意で architect） | Task(sync-plan) / Task(architect)（委譲するとき） |
+| RED | PdM 直接（任意で N red-worker） | 並列テスト作成（委譲するとき） |
+| GREEN | PdM 直接（任意で N green-worker） | 並列実装（委譲するとき） |
+| REFACTOR | PdM 直接（Verification Gate は必須、改善は任意） | Skill(refactor) |
 | REVIEW | PdM → Codex（新しいセッション）/ adversarial-reviewer → 修正役 | 敵対的レビュー 1 回 + 振り分け（[adversarial-review.md](adversarial-review.md)） |
 | COMMIT | PdM (Lead) 直接実行 | - |
 
-## Delegation Decision Criteria
+## Delegation Decision Criteria {#delegation-decision-criteria}
 
-PdM は前 Phase の metrics を評価し、次 Phase の実行方法を決定する:
+委譲は任意。委譲するかは PdM が決める。下は目安（steps-subagent.md と steps-teams.md の共通の出典）:
 
 | Metric | lightweight threshold | heavy threshold | decision if lightweight | decision if heavy |
 |--------|----------------------|-----------------|-------------------------|-------------------|
-| line_count | < 200 | >= 200 | PdM 直接実行 | 委譲 |
-| file_count | < 3 | >= 3 | PdM 直接実行 | 委譲 |
+| line_count | < 200 | >= 200 | PdM 直接実行 | 委譲してよい |
+| file_count | < 3 | >= 3 | PdM 直接実行 | 委譲してよい |
 
-**判断ロジック**:
-- 全 metrics が lightweight → PdM が Skill() で直接実行（軽量な Phase）
-- いずれかの metric が heavy → subagent/teammate に委譲（重い Phase）
-- Default: always delegate (token budget 保護)
+**判断の目安**:
+- 小さい変更（全 metrics が lightweight）→ PdM が直接書く
+- 大きい変更、並行で速くなる独立な作業、文脈を分けたい長い調査 → subagent/teammate に委譲してよい
+- 迷ったら直接書く（委譲した 5 subagent を外しても品質の問題は最後の敵対的レビューと full suite で止まった。docs/research/harness-rethink-2026-12.md）
+- code の REVIEW は判断の対象外。常に実装と別の文脈の敵対的レビュー
 
 ## 判断基準
 
@@ -431,9 +428,9 @@ reviewer とは異なり、severity は付けず代替案を提示します。
 
 | # | 症状 | 原因 | 対策 |
 |---|------|------|------|
-| G-01 | sync-plan/plan-reviewスキップ | Post-Approve Action違反 | Block 0でProgress Log確認 |
+| G-01 | plan-review（承認前レビュー）の記録の欠落 | Post-Approve Action違反 | Block 1 の直後の pre-red-gate が BLOCK で知らせる |
 | G-02 | WARN/BLOCKで自動再試行ループ | 自動進行ロジック | Socrates Protocol経由で人間判断 |
-| G-05 | PdMが直接実装コード記述 | 委譲ルール違反 | 「やらないこと」テーブル参照 |
+| G-05 | PdMが自分の実装を自分でレビュー | REVIEW の文脈を分けていない | 「やらないこと」テーブル参照。REVIEW は敵対的レビュー |
 
 ## Product Verification {#product-verification}
 

@@ -1,13 +1,16 @@
 #!/bin/bash
-# test-subagent-task-delegation.sh - Task() delegation enforcement validation
-# TC-01 ~ TC-09
+# test-subagent-task-delegation.sh - Task() delegation validation
+# TC-04, TC-05, TC-07 ~ TC-09
+#
+# 旧 TC-01〜03（各フェーズに「MUST: Task() で委譲すること」の文字列）と旧 TC-06（PdM の直接実行の禁止）は外した。
+# 委譲は任意になった（PdM が Cycle doc・テスト・実装を直接書いてよい）。義務の文面を固定するテストは置き換えない。
+# REVIEW を実装と別の文脈で行うこと（TC-05）と、委譲に失敗したときの手当て（TC-07）は残す。
 
 set -euo pipefail
 
 # Constants
 BASE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_FILE="$BASE_DIR/skills/orchestrate/steps-subagent.md"
-MUST_MARKER='> **MUST**: Task() で委譲すること。PdM による Skill() 直接呼び出し禁止。'
 
 # Test result counters
 PASS=0
@@ -45,42 +48,6 @@ fi
 echo "=== Subagent Task() Delegation Enforcement Tests ==="
 
 ########################################
-# MUST Marker Validation (Layer 2)
-########################################
-
-echo ""
-echo "--- MUST Marker Validation (Layer 2) ---"
-
-# TC-01 ~ TC-03: Each phase section contains MUST marker for Task() delegation
-# Given: steps-subagent.md has ### SYNC-PLAN/RED/GREEN sections
-# When: checking for MUST marker in each section
-# Then: should find the exact MUST string requiring Task() delegation
-
-MUST_MARKER_CASES=(
-  "SYNC-PLAN:Delegation"
-  "RED:GREEN"
-  "GREEN:REVIEW"
-)
-
-TC_NUM=1
-for case in "${MUST_MARKER_CASES[@]}"; do
-  phase="${case%%:*}"
-  end_heading="${case##*:}"
-
-  echo ""
-  echo "TC-$(printf '%02d' $TC_NUM): ${phase} section contains MUST marker"
-
-  section_content=$(extract_section "$TARGET_FILE" "$phase" "$end_heading")
-  if echo "$section_content" | grep -qF "$MUST_MARKER"; then
-    pass "${phase} section has MUST marker"
-  else
-    fail "${phase} section missing MUST marker"
-  fi
-
-  TC_NUM=$((TC_NUM + 1))
-done
-
-########################################
 # REFACTOR delegation (Layer 2)
 ########################################
 
@@ -114,22 +81,6 @@ if echo "$REVIEW_SECTION" | grep -qF 'Task(subagent_type: "dev-crew:adversarial-
   pass "REVIEW section delegates via Task()"
 else
   fail "REVIEW section does not delegate via Task() (or still calls Skill(dev-crew:review))"
-fi
-
-########################################
-# Delegation Rule (Layer 1)
-########################################
-
-echo ""
-echo "--- Delegation Rule (Layer 1) ---"
-
-# TC-06: Delegation Decision section does NOT contain lightweight -> PdM direct execution (negative test)
-echo ""
-echo "TC-06: No 'lightweight -> PdM direct execution' pattern (negative test)"
-if grep -qE "lightweight.*PdM 直接実行|lightweight.*Skill\(\)" "$TARGET_FILE" 2>/dev/null; then
-  fail "Found 'lightweight -> PdM direct execution' pattern (must be removed)"
-else
-  pass "No 'lightweight -> PdM direct execution' pattern found"
 fi
 
 ########################################
