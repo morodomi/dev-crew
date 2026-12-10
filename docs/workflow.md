@@ -14,13 +14,13 @@ spec (Claude)
   │  → (Codex plan-review → findings → draft plan へ直接反映 → 最終版を1回だけ再レビュー)  ← Codex利用可能時、承認前（spec Step 8）
   │  → `## Plan Review Record` を plan に記録（Codex不在時は `codex_unavailable` 記録）
   │  → approve(レビュー済み plan の承認)               ← 承認ゲート(1)
-  │  → sync-plan(Plan Review Record を Cycle doc へ転記)
-  │  → architect(転記後検証: 転記欠落=BLOCK / scope実質変更=再承認 / 観察のみ=DISCOVERED)
+  │  → Cycle doc 作成(PdM が直接、または sync-plan。Plan Review Record を転記)
+  │  → architect(任意。転記後検証: 転記欠落=作った役が直す / scope実質変更=再承認 / 観察のみ=DISCOVERED)
   │  → compact
   │
   ▼
 ■ pre-red-gate.sh                          ← 決定論的ゲート(1)
-  │  Cycle doc存在? sync-plan完了? Plan Review (pre-approval) 記録・reviewed_plan_hash照合?
+  │  Cycle doc存在? Plan Review (pre-approval) 記録の必須項目・reviewed_plan_hash照合?
   │  exit 1 → BLOCK（不足ステップに戻す）
   │
   ▼
@@ -73,7 +73,7 @@ DONE (cycle N 完了)
   ╎  rules 等への反映は別サイクル
   │
   ▼
-sync-plan → RED → GREEN → ... → COMMIT → DONE (cycle N+1 本体フロー、以下同じ)
+Cycle doc → RED → GREEN → ... → COMMIT → DONE (cycle N+1 本体フロー、以下同じ)
 ```
 
 ## 承認と確認
@@ -89,7 +89,7 @@ sync-plan → RED → GREEN → ... → COMMIT → DONE (cycle N+1 本体フロ�
 
 LLMの手順スキップを機械的に防止するゲートは2箇所:
 
-1. **pre-red-gate.sh**: RED開始前。Cycle doc存在・sync-plan完了・Plan Review (pre-approval) 記録（verdict enumerate・reviewed_plan_hash実照合含む）を検証
+1. **pre-red-gate.sh**: RED開始前。Cycle doc存在・Plan Review (pre-approval) 記録の必須項目（codex_session_id・review_attempts・verdict enumerate・unresolved_blocks・override）と reviewed_plan_hash の実照合を検証。旧形式の記録は 20260717 より前の Cycle doc だけ通す。sync-plan の実行は求めない（任意）
 2. **pre-commit-gate.sh**: COMMIT開始前。REVIEW完了・Codex review記録・retro_status・pre-red-gate の記録を検証
 
 承認ゲートは「人間が判断する」場所。決定論的ゲートは「LLMが忘れる」場所。両者は補完関係にある。
@@ -108,7 +108,7 @@ LLMの手順スキップを機械的に防止するゲートは2箇所:
 
 ## sync-plan
 
-sync-plan = 承認済みplanをCycle docへ昇格させ、plan の `## Plan Review Record`（Codex plan review の承認前記録）を Cycle doc frontmatter/Progress Log へ転記する軽量エージェント。旧kickoffのCycle doc生成責務を置き換える。転記後は architect が Post-Transfer Verification（転記欠落=BLOCK / scope実質変更=再承認 / 観察のみ=DISCOVERED）を実施する。
+sync-plan = 承認済みplanをCycle docへ昇格させ、plan の `## Plan Review Record`（Codex plan review の承認前記録）を Cycle doc frontmatter/Progress Log へ転記する軽量エージェント。任意で、PdM が `skills/spec/templates/cycle.md` に従って Cycle doc を直接作ってもよい（2026-12-09 から）。sync-plan を使ったときは、その後で architect の Post-Transfer Verification（転記欠落=作った役が直す / scope実質変更=再承認 / 観察のみ=DISCOVERED）を任意で実施する。
 
 ## 決定論的ゲートによるプロセス保証
 
@@ -116,5 +116,5 @@ LLMがPdMとしてフローを制御する以上、手順スキップは避け�
 
 | ゲート | チェック内容 | 防ぐ問題 |
 |--------|-------------|---------|
-| pre-red-gate.sh | Cycle doc, sync-plan, Plan Review | sync-plan飛ばし、レビューなし開発 |
+| pre-red-gate.sh | Cycle doc, Plan Review の転記と hash | 承認前レビューの転記漏れ、承認後の plan 本文（`## Plan Review Record` より前）の書き換え、レビューなし開発 |
 | pre-commit-gate.sh | REVIEW, Codex review, retro_status, pre-red-gate の記録 | レビューなしコミット、retrospective スキップ、pre-red-gate の実行漏れ |

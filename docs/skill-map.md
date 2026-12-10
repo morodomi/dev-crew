@@ -8,8 +8,8 @@
 |-------|-----------|---------|----------|-------|
 | 設計 | spec | Claude | - | 曖昧性検出内蔵 |
 | plan review | review --plan | Codex | Claude | competitive |
-| Cycle doc生成 | sync-plan | Claude | - | agent |
-| **pre-red-gate.sh** | **(決定論的)** | **script** | **-** | Cycle doc存在・sync-plan完了・Plan Review記録を検証 |
+| Cycle doc生成 | PdM（直接）/ sync-plan（任意） | Claude | - | sync-plan は agent |
+| **pre-red-gate.sh** | **(決定論的)** | **script** | **-** | Cycle doc存在・Plan Review記録の必須項目と hash を検証（sync-plan の実行は求めない） |
 | テスト作成 | red | Claude | - | |
 | テスト静的解析 | exspec | (tool) | skip | 未インストール時skip |
 | 実装 | green | Claude | - | |

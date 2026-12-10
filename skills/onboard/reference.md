@@ -169,7 +169,7 @@ grep -q "TDD Workflow" CLAUDE.md AGENTS.md 2>/dev/null || MISSING+=("TDD Workflo
 
 | # | 対象ファイル | セクション | 比較内容 |
 |---|-------------|-----------|---------|
-| 1 | AGENTS.md | TDD Workflow | Workflow 行に Codex plan review の記述があるか |
+| 1 | AGENTS.md | TDD Workflow | Workflow 行に Codex plan review の記述があるか。Workflow 行が新しいテンプレートの流れ（orchestrate の括弧の中が Cycle doc から始まる）と同じか。旧い表記なら上書きを提案 |
 | 2 | AGENTS.md | Quick Commands | テスト・カバレッジコマンドが最新か |
 | 3 | CLAUDE.md | AI Behavior Principles | テンプレートとの内容差分 |
 | 4 | CLAUDE.md | Codex Integration | Codex Integration セクションの有無チェック（不在なら追加候補） |
@@ -232,7 +232,7 @@ grep -q "TDD Workflow" CLAUDE.md AGENTS.md 2>/dev/null || MISSING+=("TDD Workflo
 |-------|------|------|
 | 0 | CONSTITUTION.md | Why（存在意義・原則） |
 | 1 | AGENTS.md | What（技術スタック・ワークフロー） |
-| 2 | CLAUDE.md | How（AI振る舞い・委譲ルール） |
+| 2 | CLAUDE.md | How（AI振る舞い・委譲の目安） |
 | 3 | docs/ | Detail（設計・ADR・サイクル） |
 | 4 | Code | Truth（実装が最終的な真実） |
 
@@ -320,7 +320,7 @@ grep -q "TDD Workflow" CLAUDE.md AGENTS.md 2>/dev/null || MISSING+=("TDD Workflo
 AGENTS.md と CLAUDE.md は役割が異なる:
 
 - **AGENTS.md** = cross-tool 情報。他のAIツール（Codex, Copilot等）でも利用可能な、プロジェクトの技術スタック・テストコマンド・ワークフロー等を記載する。
-- **CLAUDE.md** = Claude固有設定。`@AGENTS.md` import で cross-tool 情報を取り込みつつ、Claude Code 専用の振る舞い原則（PdMロール、委譲ルール等）を追加する。
+- **CLAUDE.md** = Claude固有設定。`@AGENTS.md` import で cross-tool 情報を取り込みつつ、Claude Code 専用の振る舞い原則（PdMロール、委譲の目安等）を追加する。
 
 この2ファイルモデルにより、Claude以外のツールもAGENTS.mdからプロジェクト情報を読み取れる。
 
@@ -388,7 +388,7 @@ Step 2 のセクション差分検出結果に基づき、以下を具体的に�
 | 3 | Codex Integration セクション有無チェック | CLAUDE.md | `## Codex Integration` セクションが存在するか。不在なら追加提案（テンプレートから生成） |
 | 4 | sync-skills ガイダンス有無 | CLAUDE.md / AGENTS.md | Codex 連携時の sync-skills 実行案内があるか |
 | 5 | Quick Commands 上書きチェック | AGENTS.md Quick Commands | コマンド差分があればマージ戦略テーブル通り Quick Commands セクションをテンプレートで新規で上書き提案 |
-| 6 | TDD Workflow sync-plan 更新チェック | AGENTS.md TDD Workflow | TDD Workflow に sync-plan ステップが含まれているか確認し、不在なら追加提案 |
+| 6 | TDD Workflow sync-plan 固定表記の更新チェック | AGENTS.md TDD Workflow | orchestrate の括弧の中が sync-plan から始まる旧い表記なら、新しいテンプレート（Cycle doc から始まる。sync-plan は任意）で TDD Workflow セクションの上書きを提案。sync-plan を足す提案はしない |
 
 差分がないセクションは更新提案を出さない（不要な変更を避ける）。差分があるセクションのみユーザーに提示し、個別に承認を得る。
 
@@ -411,14 +411,14 @@ Project Structure は自動検出成功時のみ追加 (最大5セクション)�
 ## TDD Workflow
 
 \```
-spec → plan-review → approve → /orchestrate (sync-plan → pre-red-gate → RED → GREEN → REFACTOR → REVIEW → cycle-retrospective → pre-commit-gate → COMMIT)
+spec → plan-review → approve → /orchestrate (Cycle doc → pre-red-gate → RED → GREEN → REFACTOR → REVIEW → cycle-retrospective → pre-commit-gate → COMMIT)
 \```
 
 Cycle docs: `docs/cycles/YYYYMMDD_HHMM_<topic>.md`
 
 ### Post-Approve Action
 
-plan review（Claude 設計レビュー + Codex利用可能時は competitive review）は承認前の spec 内（Step 8）で完了済み。Plan mode を抜けたら `/orchestrate` を起動する。Edit/Write は直接行わず、必ず /orchestrate に委譲する（プロンプトベースの規律。hook による強制ブロックではない）。
+plan review（Claude 設計レビュー + Codex利用可能時は competitive review）は承認前の spec 内（Step 8）で完了済み。Plan mode を抜けたら `/orchestrate` を起動する（プロンプトベースの規律。hook による強制ブロックではない）。orchestrate の中では、PdM が Cycle doc・テスト・実装を直接書いてよい（委譲は任意）。レビューは実装と別の文脈の敵対的レビューに任せる。
 ```
 
 ### CLAUDE.md 必須セクション
@@ -432,23 +432,15 @@ plan review（Claude 設計レビュー + Codex利用可能時は competitive re
 
 ### Role: PdM (Product Manager)
 
-計画・調整・確認に徹し、実装は委譲。
+計画・調整・確認を担う。Cycle doc・テスト・実装は直接書いてよい。レビューは自分でせず、実装と別の文脈の敵対的レビューに任せる。
 
 ### Mandatory: AskUserQuestion
 
 曖昧な要件は全てヒアリング。
 
-### Delegation Strategy
+### Delegation（任意）
 
-CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 → Agent Teams、それ以外 → 並行Subagent。
-
-### Delegation Rules
-
-- 実装 → green-worker に委譲
-- テスト → red-worker に委譲
-- 設計 → architect に委譲
-- レビュー → reviewer に委譲
-- 曖昧 → AskUserQuestion で確認
+委譲は任意。大きい変更・並行で速くなる作業・文脈を分けたい調査は、red-worker（テスト）/ green-worker（実装）/ architect（設計）に委譲してよい。委譲するときは CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 → Agent Teams、それ以外 → Subagent。曖昧なら AskUserQuestion で確認。
 
 ## Reviewer Policy
 

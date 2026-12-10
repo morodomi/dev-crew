@@ -1,12 +1,12 @@
 ---
 name: sync-plan
-description: planファイルからCycle docを生成する軽量エージェント。orchestrate内部からAgent()で呼ばれる。Skill()での直接呼び出し不可 — 必ず /orchestrate 経由で使用すること。
+description: planファイルからCycle docを生成する軽量エージェント（任意。PdM が Cycle doc を直接作ってもよい）。使うときは orchestrate 内部からAgent()で呼ぶ。Skill()での直接呼び出し不可（Agent のため）。
 model: sonnet
 ---
 
 # sync-plan
 
-planファイルからCycle doc生成を担当するエージェント。specのPost-Approve Action経由でTask()として呼ばれる。
+planファイルからCycle doc生成を担当するエージェント。任意で、orchestrate が Cycle doc の生成を任せるときに Task() として呼ぶ。PdM が `skills/spec/templates/cycle.md` に従って直接作ってもよい。
 
 ## Input
 
@@ -122,7 +122,7 @@ Step 3.5 の転記の後、Progress Log に SYNC-PLAN の完了エントリを�
 - Phase completed
 ```
 
-`<ts>` は Step 2 の `$NOW` と同じ形（`YYYY-MM-DD HH:MM`）。**理由**: pre-red-gate は 1 つの `### ` エントリ内に sync-plan の語と `Phase completed` を求め、KICKOFF と Plan Review の転記はどちらも単独では満たさない。
+`<ts>` は Step 2 の `$NOW` と同じ形（`YYYY-MM-DD HH:MM`）。**理由**: Cycle doc を sync-plan が作ったことを Progress Log に残し、再開のときに完了したフェーズとして読めるようにする。pre-red-gate はこのエントリを求めない（2026-12-09 から sync-plan は任意。gate が見るのは Plan Review (pre-approval) の転記と plan の hash）。
 
 > Note: Codex Plan Review は承認前（plan mode 内、spec Step 8）に実行済み。
 > sync-plan は plan の `## Plan Review Record` を Cycle doc へ転記する（Step 3.5）。

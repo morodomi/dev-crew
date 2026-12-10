@@ -45,7 +45,7 @@ When Codex is available, Plan Review runs competitively (Claude + Codex). Code r
 2. `spec: <your task>` (e.g. "spec: add input validation to the login form")
 3. Plan review runs automatically (Claude design review + Codex, if available) — findings are reflected before you approve
 4. Approve the design
-5. Orchestrate runs automatically (sync-plan → RED → GREEN → REFACTOR → REVIEW → COMMIT)
+5. Orchestrate runs automatically (Cycle doc → pre-red-gate → RED → GREEN → REFACTOR → REVIEW → COMMIT)
 
 ## Core Workflow
 
@@ -53,7 +53,7 @@ When Codex is available, Plan Review runs competitively (Claude + Codex). Code r
 spec (design phase)
   plan mode → Ambiguity Detection → explore → design → Test List → QA
   → Claude plan-review → (Codex plan-review, if available; findings reflected, re-reviewed once)
-  → approve → sync-plan (Cycle doc, Plan Review Record transferred)
+  → approve → Cycle doc (written by the PdM directly, or by sync-plan; Plan Review Record transferred)
 
 RED → GREEN → REFACTOR → REVIEW → COMMIT (execution phase)
 ```
@@ -71,13 +71,12 @@ You: "spec: add input validation to the login form"
      → Codex reviews the plan (if available), findings are resolved before approval
 
 You: approve the plan (exits plan mode)
-     → /orchestrate auto-starts (a single entry point — sync-plan, architect,
-       and the delegation-mode question all happen internally, not as separate
-       manual steps before orchestrate runs): sync-plan (Cycle doc, Plan Review
-       Record transferred) → architect (Design Review Gate + Post-Transfer
-       Verification)
+     → /orchestrate auto-starts (a single entry point): the PdM writes the
+       Cycle doc (Plan Review Record transferred) and runs pre-red-gate.
+       sync-plan and architect are optional
      → orchestrate continues: RED → GREEN → REFACTOR → REVIEW → cycle-retrospective → COMMIT
-     → Each phase delegated to specialist agents (Claude workers)
+     → The PdM may write tests and code directly; delegating a phase to a
+       specialist agent (red-worker, green-worker) is optional
      → One adversarial review at REVIEW phase (Codex, or adversarial-reviewer as fallback), findings triaged
      → Findings summary shown after commit
 ```

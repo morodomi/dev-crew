@@ -19,11 +19,11 @@ Cycle doc の body は APPEND-ONLY。既存セクション内への middle-inser
 plan approve 後は plan file を編集しない (`rules/state-ownership.md` の「Plan File」節に準拠)。**承認前は可変、承認後は IMMUTABLE** という片方向切替が本節の核:
 
 - **承認前**: Codex plan review（spec Step 8）の findings は draft plan へ**直接反映**する。plan は承認前のため可変であり、これが正規の反映先
-- **承認後**: plan file を編集しない（禁止）。承認後に発生した findings（architect の Post-Transfer Verification 等）は以下の 3 分岐で処理する
+- **承認後**: plan file を編集しない（禁止）。承認後に発生した findings（architect を使ったときの Post-Transfer Verification 等）は以下の 3 分岐で処理する
 
 | 分岐 | 条件 | 反映先 |
 |------|------|--------|
-| 転記欠落 | Plan Review Record が Cycle doc に未反映 | sync-plan を再実行し Cycle doc へ反映（plan file には触れない） |
+| 転記欠落 | Plan Review Record が Cycle doc に未反映 | Cycle doc を作った役（PdM か sync-plan）が転記を直す（plan file には触れない） |
 | scope 実質変更 | 承認済み scope からの逸脱 | 再承認（AskUserQuestion）。plan file は不変のまま Cycle doc に記録 |
 | 観察のみ | 軽微な観察事項 | Cycle doc の DISCOVERED セクションに記録 |
 

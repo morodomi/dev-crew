@@ -7,7 +7,7 @@
 - plan mode: spec + design consolidated in plan file
 - /compact: PreCompact hook (scripts/hooks/pre-compact.sh) persists phase summary before compaction
 
-**Auto-orchestrate after plan approve (Post-Approve Action)**: plan review（Claude + Codex）は承認前（plan mode 内、spec Step 8）で完了済み。plan approve後は `/orchestrate` を起動する。orchestrate が sync-plan（転記）→ architect（転記後検証）→ TDDサイクルを全て管理する。
+**Auto-orchestrate after plan approve (Post-Approve Action)**: plan review（Claude + Codex）は承認前（plan mode 内、spec Step 8）で完了済み。plan approve後は `/orchestrate` を起動する。orchestrate が Cycle doc 作成（PdM が直接、sync-plan は任意）→ pre-red-gate → TDDサイクルを管理する。PdM は Cycle doc・テスト・実装を直接書いてよい（委譲は任意）。レビューは実装と別の文脈の敵対的レビュー。
 
 ## Codex Integration
 
@@ -15,8 +15,8 @@ Codex が利用可能な場合、Plan Review は Claude + Codex の competitive 
 
 ```bash
 # plan review は承認前（spec Step 8、plan mode 内、read-only sandbox）で実行。
-# session ID は plan の Plan Review Record 経由で sync-plan が Cycle doc frontmatter
-# codex_session_id へ転記する（orchestrate 自身は取得しない）
+# session ID は plan の Plan Review Record 経由で、Cycle doc を作る役（PdM か sync-plan）が
+# frontmatter の codex_session_id へ転記する（orchestrate 自身は取得しない）
 codex exec --sandbox read-only "review plan <planファイルパス>" < /dev/null
 
 # stdin がパイプのままだとハングするので < /dev/null を付ける
@@ -68,7 +68,7 @@ terminal では図が読めず、長い報告は流れる。以下の 3 点で�
 | Scenario | Mode | Context Management |
 |---------|--------|------------|
 | Task search | plan mode | search-task → spec |
-| Small-Medium | plan mode → accept edits on | spec (+plan-review) → approve → /orchestrate (sync-plan + TDD内包) |
+| Small-Medium | plan mode → accept edits on | spec (+plan-review) → approve → /orchestrate (Cycle doc + TDD。委譲は任意) |
 | Large (auto) | plan mode → accept edits on (AGENT_TEAMS=1) | spec → orchestrate (Task() for isolation) |
 | Session resume | accept edits on | Cycle doc を読み IN_PROGRESS cycle を継続 |
 | auto-learn | accept edits on (DEV_CREW_AUTO_LEARN=1) | auto learn after commit (20+ observations) |
