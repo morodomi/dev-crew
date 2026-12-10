@@ -1,7 +1,8 @@
 # TDD Orchestrate - Agent Teams Mode (Experimental)
 
 環境変数 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` が有効時の手順。
-1つのチームが全 Phase を通して存続し、Phase ごとに Teammate を spawn/shutdown する。
+Cycle doc の作成・RED・GREEN・REFACTOR は PdM が直接行ってよい。委譲は任意で、委譲するフェーズは Teammate を spawn/shutdown する（目安: [reference.md](reference.md#delegation-decision-criteria)）。
+REVIEW だけは常に実装と別の文脈（敵対的レビュー）で行う。チームは 1 つを全 Phase を通して使う。
 
 ## Block 0: Prerequisite Check
 
@@ -34,14 +35,11 @@ frontmatter のみを対象に `phase: DONE` でないファイルを抽出（�
 for f in docs/cycles/*.md; do [ -f "$f" ] || continue; fm=$(awk '/^---$/{c++;next} c==1{print}' "$f"); echo "$fm" | grep -q '^phase:' || continue; echo "$fm" | grep -q 'phase: DONE' && continue; printf '%s\t%s\n' "$(echo "$fm" | awk 'sub(/^updated: */,""){gsub(/T/," ");print;exit}')" "$f"; done 2>/dev/null | sort | tail -1 | cut -f2
 ```
 
-- **未完了 cycle doc あり** →
-  - plan-review 記録 **かつ** architect の Post-Transfer Verification 記録あり? → Block 1 スキップ → Block 2a (RED) へ
-  - plan-review 記録はあるが architect の Post-Transfer Verification 記録なし? → Phase 2 から再開（sync-plan はスキップし architect のみ実行 — resume gap: sync-plan 完了直後に中断した場合、転記後検証を取りこぼさない）
-  - plan-review 記録なし? → Progress Log の最終完了 Phase の次から再開
-- **なし (DONE のみ or cycle doc なし)** → Phase 1 (Team 作成) → Phase 2 (sync-plan) へ直行
+- **未完了 cycle doc あり** → Progress Log の最後の `- Phase completed` を持つエントリの次から再開する（Cycle doc を作った直後・GREEN の後など、どこで中断しても同じ規則）。ただし最後の `### ... - PRE-RED GATE` の記録が `- pre-red-gate: PASS` か `OVERRIDE（...）` でなければ（記録が無い、BLOCK のまま）、RED に進まず pre-red-gate から。委譲したかどうかは問わない
+- **なし (DONE のみ or cycle doc なし)** → Phase 2（Cycle doc 作成）へ直行（チームは最初の teammate を起動する前に作る）
 
 **典型的フロー**: spec → review --plan → approve → compact → orchestrate 自動起動時は、
-plan ファイルが存在し cycle doc はまだないため Phase 1 (Team 作成) → Phase 2 (sync-plan) に直行する。
+plan ファイルが存在し cycle doc はまだないため Phase 2（Cycle doc 作成）に直行する。
 
 ### 2. 新規開始 (plan mode)
 
@@ -54,7 +52,7 @@ plan ファイルが存在しない場合、plan mode で新規開始:
 
 ## Phase 1: Team 作成
 
-plan mode承認後、Teammate ツールでチームを作成（1回のみ）:
+最初の teammate を起動する前に、Teammate ツールでチームを作成する（1回のみ。既にあれば使い回す）。Block 1〜2 で委譲するときはその前に、PdM が GREEN まで直接進めたときも REVIEW の代行役・修正役を起動する前に作る（REVIEW の teammate は `team_name: "dev-cycle"` を前提にする）:
 
 ```
 Teammate(operation: "spawnTeam", team_name: "dev-cycle")
@@ -65,11 +63,13 @@ Teammate(operation: "spawnTeam", team_name: "dev-cycle")
 socrates は plan 側（pre-review plan）の WARN/BLOCK 時のみ on-demand で起動する。code mode の REVIEW では起動しない。PASS サイクル (~80%) では spawn しない。
 詳細: [../../agents/socrates.md](../../agents/socrates.md)
 
-## Phase 2: Block 1 - Sync-Plan (with Design Review)
+## Phase 2: Block 1 - Cycle doc 作成
 
-### SYNC-PLAN
+### SYNC-PLAN（Cycle doc 作成）
 
-sync-plan teammate（転記）→ architect teammate（転記後検証）の順で起動する:
+PdM が `skills/spec/templates/cycle.md` に従って Cycle doc を直接作ってよい（frontmatter の retro_status: none・plan_file・codex_session_id、Scope、受け入れ条件、Test List、Progress Log の `### <時刻> - Plan Review (pre-approval)` に plan の Plan Review Record を写し `- Phase completed` で閉じる）。作った直後に Pre-RED Gate（Phase 3）を流して記録する。
+
+委譲は任意。委譲するときは sync-plan teammate（転記）→ architect teammate（転記後検証、任意）の順で起動する:
 
 ```
 Task(subagent_type: "dev-crew:sync-plan", team_name: "dev-cycle", name: "sync-plan", model: "sonnet", prompt: "planファイル: [path]。Cycle doc を生成し、plan の Plan Review Record を frontmatter/Progress Log へ転記せよ。")
@@ -83,7 +83,7 @@ Task(subagent_type: "dev-crew:architect", team_name: "dev-cycle", name: "archite
 
 ### Phase Summary 永続化 (sync-plan→RED)
 
-architect 完了後、PdM が Cycle doc に Phase Summary を追記:
+Cycle doc を作った後（architect を使ったときはその完了後）、PdM が Cycle doc に Phase Summary を追記:
 
 ```markdown
 ### Phase: SYNC-PLAN - Completed at HH:MM
@@ -91,13 +91,13 @@ architect 完了後、PdM が Cycle doc に Phase Summary を追記:
 **Decisions**: architecture=[approach], test strategy=[approach]
 **Pre-Review**: verdict=[PASS/WARN/BLOCK], issues=[summary]
 **Next Phase Input**: Test List items TC-01 ~ TC-NN
-**Subagent**: agent_id={architect_agent_id}, tokens={total_tokens}
+**Subagent**: agent_id={architect_agent_id}, tokens={total_tokens}（委譲していなければ「なし（PdM が直接）」）
 - Phase completed
 ```
 
 ### 自律判断
 
-architect の `pre_review.verdict` で判定:
+architect を使ったときは `pre_review.verdict` で判定する（使わなければ Pre-RED Gate の結果で進む）:
 
 - PASS → Block 2a (Phase 3) へ自動進行
 - WARN / BLOCK → Socrates Protocol 発動:
@@ -115,21 +115,12 @@ architect の `pre_review.verdict` で判定:
 初回発動時のみユーザー案内を表示（[reference.md](reference.md#初回発動時のユーザー案内) 参照）。
 
 - proceed → Block 2a へ進行
-- fix → architect を再起動して sync-plan 再実行（max 1回再試行）
+- fix → 転記を直す（sync-plan・architect を使っていれば再起動。max 1回再試行）
 - abort → サイクル中断
 
 ### Delegation Decision
 
-Phase Summary の metrics を評価し、次 Phase の実行方法を決定する:
-
-| Metric | Lightweight Threshold | Heavy |
-|--------|-----------------------|-------|
-| line_count | < 200 | >= 200 |
-| file_count | < 3 | >= 3 |
-
-- 全 metrics が lightweight → PdM 直接実行（Skill() 呼び出し）
-- いずれかが heavy → teammate 委譲（Task() 呼び出し）
-- Default: always delegate to teammate (safest for token budget)
+委譲するかは PdM が決める（delegation decision）。目安は [reference.md](reference.md#delegation-decision-criteria) の表（steps-subagent.md と同じ）で、Phase Summary の metrics が lightweight threshold を下回る小さい変更は直接行い、大きい変更・並行で速くなる独立な作業・文脈を分けたい長い調査は teammate に委譲してよい。code の REVIEW は委譲の判断の対象外で、常に実装と別の文脈の敵対的レビューで行う。
 
 ## Phase 3: Block 2 - Implementation
 
@@ -143,7 +134,7 @@ Phase Summary の metrics を評価し、次 Phase の実行方法を決定す�
 bash "<orchestrate の Base directory>/../../scripts/gates/pre-red-gate.sh" "$CYCLE_DOC"
 ```
 
-exit 0 → 結果を Progress Log に entry で書いてから RED へ。exit 1 → BLOCK（gate の出力メッセージで不足ステップを案内。sync-plan 未完了 / Plan Review (pre-approval) の strict 契約違反等）。
+exit 0 → 結果を Progress Log に entry で書いてから RED へ。exit 1 → BLOCK（gate の出力メッセージで不足ステップを案内。Plan Review (pre-approval) の転記の欠落・strict 契約違反等）。
 
 結果は次の形で Progress Log に追記する（pre-commit-gate が最後の PRE-RED GATE entry を見る）。時刻は `date '+%Y-%m-%d %H:%M'` の実測値。
 
@@ -158,7 +149,7 @@ BLOCK のときは `- pre-red-gate: BLOCK（<gate の出力のうち BLOCK: で�
 
 ### RED
 
-N 個の red-worker teammate を起動（テストファイル別）:
+PdM がテストを直接書いてよい。委譲は任意。委譲するときは N 個の red-worker teammate を起動する（テストファイル別）。
 委譲プロンプトは `rules/agent-prompts.md` の契約に従う。
 
 ```
@@ -166,7 +157,7 @@ Task(subagent_type: "dev-crew:red-worker", team_name: "dev-cycle", name: "red-wo
 → テスト作成 → 結果報告 → shutdown
 ```
 
-PdM がテスト失敗（RED 状態）を確認。
+どちらでも PdM がテスト失敗（RED 状態）を確認し、作ったテストの Test List の項目を TODO から WIP の見出しの下へ移し（`- [ ]` のまま）、`### <時刻> - RED` と `- Phase completed` を記録する。
 
 ### Phase Summary 永続化 (RED→GREEN)
 
@@ -175,19 +166,19 @@ PdM がテスト失敗（RED 状態）を確認。
 **Artifacts**: [test file paths]
 **Decisions**: test framework=[name], N tests created, all failing
 **Next Phase Input**: test files on disk, implement to make them pass
-**Subagent**: agent_id={red_worker_agent_id}, tokens={total_tokens}
+**Subagent**: agent_id={red_worker_agent_id}, tokens={total_tokens}（委譲していなければ「なし（PdM が直接）」）
 ```
 
 ### GREEN
 
-N 個の green-worker teammate を起動（実装ファイル別）:
+PdM が実装を直接書いてよい。委譲は任意。委譲するときは N 個の green-worker teammate を起動する（実装ファイル別）:
 
 ```
 Task(subagent_type: "dev-crew:green-worker", team_name: "dev-cycle", name: "green-worker-N", model: "sonnet")
 → 実装 → 結果報告 → shutdown
 ```
 
-PdM が全テスト成功（GREEN 状態）を確認。
+どちらでも PdM が全テスト成功（GREEN 状態）を確認し、通った Test List の項目を DONE の見出しの下へ移して `[x]` にし（見出しと節の並びは変えない。COMMIT の Test List Completion Gate が未完了の `- [ ] TC-` を BLOCK する）、`### <時刻> - GREEN` と `- Phase completed` を記録する。
 
 ### Phase Summary 永続化 (GREEN→REFACTOR)
 
@@ -196,15 +187,15 @@ PdM が全テスト成功（GREEN 状態）を確認。
 **Artifacts**: [implementation file paths]
 **Decisions**: N/N tests passing
 **Next Phase Input**: source files on disk, run refactor for quality
-**Subagent**: agent_id={green_worker_agent_id}, tokens={total_tokens}
+**Subagent**: agent_id={green_worker_agent_id}, tokens={total_tokens}（委譲していなければ「なし（PdM が直接）」）
 ```
 
 ### REFACTOR + Verification Gate
 
-Skill(dev-crew:refactor) を呼び出し、チェックリスト駆動でコード品質改善後、Verification Gate で品質確認:
+コード品質の改善（Skill(dev-crew:refactor) のチェックリスト）は任意。Verification Gate（テスト全PASS + 静的解析0件 + フォーマット）は必ず流し、結果を `### <時刻> - REFACTOR` に記録して `- Phase completed` で閉じる。REVIEW の修正の完了条件が、この記録の全テストの結果と比べる。
 
 ```
-Skill(dev-crew:refactor)
+Skill(dev-crew:refactor)   # 改善するとき
 → チェックリスト駆動リファクタリング + Verification Gate（テスト全PASS + 静的解析0件 + フォーマット適用）
 ```
 
