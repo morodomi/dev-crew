@@ -24,13 +24,13 @@ Cycle doc の Progress Log を確認し、以下が全て満たされなけれ�
 
 ```bash
 # 最後の `### ... - REVIEW` 見出しから次の `### ` 見出しの手前まで
-SEC=$(awk '/^```/{fence=!fence} !fence&&/^### /{on=($0 ~ /^### .* - REVIEW/); if(on)buf=""} on{buf=buf $0 "\n"} END{printf "%s",buf}' "$CYCLE_DOC")
+SEC=$(awk '/^```/{fence=!fence} !fence&&/^### /{on=($ 0 ~ /^### .* - REVIEW/); if(on)buf=""} on{buf=buf $ 0 "\n"} END{printf "%s",buf}' "$CYCLE_DOC")
 # 1. REVIEW チェック
 grep -qi 'Phase completed' <<<"$SEC"
 # 2. Codex review チェック（codex利用可能時のみ）
 which codex && grep -qE '^- Codex review: (失敗（[^）]*）。adversarial-reviewer で代行: )?直す [0-9]+ / 人間に戻す [0-9]+ / 記録のみ [0-9]+' <<<"$SEC"
 # 4. pre-red-gate の記録チェック
-REC=$(awk '/^(```|~~~)/{c=substr($0,1,1);if(f==""){f=c}else if(f==c){f=""};next} f!=""{next} /^## /{inlog=($0 ~ /^## Progress Log[[:space:]]*$/);on=0;next} !inlog{next} /^### /{on=($0 ~ /^### .* - PRE-RED GATE[[:space:]]*$/);if(on)buf="";next} on{buf=buf $0 "\n"} END{printf "%s",buf}' "$CYCLE_DOC")
+REC=$(awk '/^(```|~~~)/{c=substr($ 0,1,1);if(f==""){f=c}else if(f==c){f=""};next} f!=""{next} /^## /{inlog=($ 0 ~ /^## Progress Log[[:space:]]*$/);on=0;next} !inlog{next} /^### /{on=($ 0 ~ /^### .* - PRE-RED GATE[[:space:]]*$/);if(on)buf="";next} on{buf=buf $ 0 "\n"} END{printf "%s",buf}' "$CYCLE_DOC")
 ok=0; while IFS= read -r l; do case "$l" in "- pre-red-gate: OVERRIDE（"*) r="${l#- pre-red-gate: OVERRIDE（}"; r="${r%%）*}"; r="${r//　/}"; [ -n "${r//[[:space:]]/}" ] && ok=1 ;; ?*) ok=1 ;; esac; done < <(grep -E '^- pre-red-gate: (PASS([[:space:]].*|（.*|\(.*)?|OVERRIDE（.+）.*)$' <<<"$REC")
 [ "$ok" = 1 ]
 ```
