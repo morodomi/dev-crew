@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-12
+
 ### Changed
 
 - **入口の文書と導入先に配るテンプレートを「委譲は任意」にそろえた（#320 の R2a-2b）。** AGENTS.md・CLAUDE.md・README・docs/workflow.md・docs/architecture.md・docs/skill-map.md・spec の plan テンプレート・onboard のテンプレート・sync-plan と architect の定義・rules/doc-mutations から、「Edit/Write は直接行わず必ず委譲」「実装 → green-worker に委譲」と、sync-plan → architect を必須とする流れを外した。流れは `/orchestrate (Cycle doc → pre-red-gate → RED → …)` になり、PdM が Cycle doc・テスト・実装を直接書いてよく、sync-plan と architect は任意。転記の欠落は sync-plan の再実行でなく、Cycle doc を作った役が直す。docs/workflow.md と docs/skill-map.md の「pre-red-gate が sync-plan の完了を確かめる」は R2a-1 から事実と違っていたので、今の検査（承認前レビューの記録の必須項目と plan の hash）に合わせた。導入先では、onboard で新しく生成する CLAUDE.md の AI Behavior Principles から委譲の決まり（Delegation Rules）が無くなり、「委譲は任意」の節になる。既に生成済みの AGENTS.md は、onboard の更新チェックが旧い Workflow 行（orchestrate の括弧の中が sync-plan から始まる）を見つけて上書きを提案する（sync-plan を足す提案はやめた）
