@@ -25,7 +25,7 @@ Last updated: 2026-12-10
 
 ## In Progress
 
-(none)。最新のリリースは v2.28.0（2026-12-12）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 5 件で、処理は `/dev-crew:codify-insight`。
+(none)。最新のリリースは v2.28.1（2026-12-12）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 5 件で、処理は `/dev-crew:codify-insight`。
 
 ## TODO
 

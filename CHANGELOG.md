@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.28.1] - 2026-12-12
+
 ### Fixed
 
 - **commit skill の本文にある確認用の awk が、skill を読み込んだときに壊れていたのを直した。** Claude Code は skill の本文の `$0`・`$1`… と `$ARGUMENTS` を起動時の引数に置き換えるので、`$0 ~ /…/` が `Cycle ~ /…/` のようになり、モデルが読むコマンドが REVIEW 節も PRE-RED GATE 節も切り出せなくなっていた。awk の `$0` を、置き換えられず意味も同じ `$ 0` にした。決定論の gate（`scripts/gates/pre-commit-gate.sh`）は別ファイルで、影響を受けていない。`tests/test-skill-positional-args.sh` が、skills/ 以下の SKILL.md に置き換えられる記号が無いことと、commit skill の awk が正しい節を切り出すことを確かめる
