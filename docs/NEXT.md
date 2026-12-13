@@ -22,7 +22,7 @@
 
 1 段を 1 PR・1 リリースにする。着手するときに issue を立てる。
 
-1. **R2 流れを軽くする**: 軽い流れを新しいコードにも標準にし、skill に書く。委譲は任意にする（使ってよい、使わなくてもよい）。「直す前に落ちるテスト」を決定論で確かめる（P4 の eval-replay と同じ考え方を cycle の中で）。旧手順 3（中を緩める）はここに吸収する。2026-12-10 時点: R2a（委譲を任意にする。gate・orchestrate・入口の文書とテンプレートの 3 段）は終わり、まとめてリリースする。残りは R2b（直す前に落ちるテストの決定論の確認）
+1. **R2 流れを軽くする**: 軽い流れを新しいコードにも標準にし、skill に書く。委譲は任意にする（使ってよい、使わなくてもよい）。「直す前に落ちるテスト」を決定論で確かめる（P4 の eval-replay と同じ考え方を cycle の中で）。旧手順 3（中を緩める）はここに吸収する。2026-12-13 時点: R2a（委譲を任意にする。gate・orchestrate・入口の文書とテンプレートの 3 段、v2.28.0）と R2b（直す前に落ちるテストを pre-commit-gate が確かめる。dev-crew だけで有効、導入先は R4）が終わり、R2 は完了。次は R1
 2. **R1 エージェントの eval を最小で作る**: 事故のセットの直す前の commit と issue の文を渡して直させ、直した後のテストが通るかと費用を比べる。2〜3 件から。R3 の前に要る
 3. **R3 文面を削る**: rules（740 行）と skills（10,045 行）を、条件と理由の無いもの・モデルの限界から足したもの・ブースターから削る。文面を固定しているテスト（126 本中 108 本）も減らし、動きを見るテストに寄せる
 4. **R4 導入先に決定論の道具を渡す**: 導入先で繰り返す指摘を、その導入先の lint ルール・テストに落とす。onboard は手順を書き写さず plugin を参照させる（#247）
@@ -33,7 +33,7 @@
 
 ### 手順とは別に残っていること（2026-12-09）
 
-- codified の insight の rules への反映待ちは 0 件（`scripts/codify-landing.sh . --count`）。未処理の振り返り（retro_status: captured）は 2 件（20261208_1643・20261208_2346）。処理するときは `/dev-crew:codify-insight`
+- codified の insight の rules への反映待ちは 0 件（`scripts/codify-landing.sh . --count`）。未処理の振り返り（retro_status: captured）は 6 件（2026-12-13 時点。数え方は orchestrate の Block 0 の frontmatter の走査）。処理するときは `/dev-crew:codify-insight`
 - decision-ledger は session の記録が 30 日ほどで消えるので、それより短い間隔で `bash scripts/decision-ledger.sh record` を手で流す
 - QA ループ（定期的に検査の仕組みそのものを直す、人を介さない回）は別の作業として試行中。dev-crew に入れるか独立した plugin にするかは、2 つ目のプロジェクトで回した後に決める（R5）
 - observe-skills のログは Agent の行の大半で subagent_type が切れて取れない。直すなら個人の hook（dev-crew の外）

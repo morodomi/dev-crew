@@ -1,11 +1,12 @@
 # dev-crew Status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-13
 
 ## Completed (Recent)
 
 | Date | Cycle | Type |
 |------|-------|------|
+| 2026-12-13 | 20261213_2307: r2b-fail-before-fix (#320 の R2b。`scripts/gates/fail-before-fix.sh` を足し、pre-commit-gate の検査 5 として、変えた `tests/test-*.sh` を直す前の版（main との merge-base に重ねたもの）と今の版で流し、直す前に落ちて今は通ることを確かめる。`.claude/dev-crew.json` の `"fail_before_fix": true` で有効にした repo だけ（dev-crew）。落ちるテストを足さない cycle は対象外の理由で通す。eval-replay と clone の作り方を lib で共有。PRE-RED GATE の記録の読み取りの穴 4 つも同じ関数でふさいだ。この cycle 自身を有効にした gate に通した。承認前の Codex plan review は 2 回 BLOCK（override）、敵対的レビューは直す 5・記録のみ 1。R2 はこれで終わり) | feat |
 | 2026-12-10 | 20261210_1047: r2a2b-entry-docs-optional-delegation (#320 の R2a-2b。入口の文書と導入先に配るテンプレート（AGENTS・CLAUDE・README・workflow・architecture・skill-map・spec と onboard のテンプレート・sync-plan と architect の定義・doc-mutations）を「委譲は任意、sync-plan と architect は任意」にそろえた。テストは変えずに通る。onboard の更新チェックは旧い Workflow 行に上書きを提案する。承認した plan を cycle 専用のパスに写した。R2a はこれで終わり) | refactor |
 | 2026-12-09 | 20261209_1340: r2a2a-orchestrate-optional-delegation (#320 の R2a-2a。orchestrate の委譲を任意にし、PdM が Cycle doc・テスト・実装を直接書いてよいことにした。委譲の Task の形と順は「委譲するとき」として残し、順序を固定するテストはそのまま通る。義務の文面を固定する TC-01〜03・06・25 は外した。再開は Progress Log の完了記録から。この cycle 自身を PdM の直接実行で回した。書き換えた /orchestrate は、最初の起動では古い本文が読み込まれ、時間を置いた再起動で新しい本文になり、COMMIT から再開することを確かめた) | refactor |
 | 2026-12-09 | 20261209_1110: r2a1-gate-no-sync-plan (#320 の R2a-1。pre-red-gate が sync-plan の実行を求めない。転記は PdM が書いてもよい。旧形式は 20260717 より前の Cycle doc だけ、コードブロックの中は数えない。plan_file のシンボリックリンクを拒む。commit の 4 フェーズの完了記録の要求を外した。外した検査は語の有無だけを見ていて sync-plan の実行を強制できていなかった。軽い流れで、sync-plan を使わずに作った記録の doc を直した gate に通した。承認前レビューは 2 回 BLOCK で設計を簡素化（override）、敵対的レビューは直す 2・記録のみ 2) | fix |
@@ -25,7 +26,7 @@ Last updated: 2026-12-10
 
 ## In Progress
 
-(none)。最新のリリースは v2.28.1（2026-12-12）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 5 件で、処理は `/dev-crew:codify-insight`。
+(none)。最新のリリースは v2.28.1（2026-12-12）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 6 件で、処理は `/dev-crew:codify-insight`。
 
 ## TODO
 
