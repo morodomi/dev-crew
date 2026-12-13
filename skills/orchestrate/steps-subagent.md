@@ -147,6 +147,8 @@ Task(subagent_type: "dev-crew:red-worker", model: "sonnet", prompt: "Cycle doc: 
 
 どちらでも PdM がテスト失敗（RED 状態）を確認し、作ったテストの Test List の項目を TODO から WIP の見出しの下へ移し（`- [ ]` のまま）、`### <時刻> - RED` と `- Phase completed` を記録する。
 
+`.claude/dev-crew.json` に `"fail_before_fix": true` がある repo では、直す前に落ちることを COMMIT の前に pre-commit-gate が確かめる（`scripts/gates/fail-before-fix.sh`。変えた `tests/test-*.sh` を直す前の版と今の版で流す）。直す前に落ちるテストを足さない cycle（文書だけ・リファクタ）は、Progress Log に `### <時刻> - FAIL-BEFORE-FIX` と `- fail-before-fix: 対象外（<理由>）` を書く。
+
 ### GREEN
 
 PdM が実装を直接書いてよい。委譲は任意。委譲するときは次の形を使う。

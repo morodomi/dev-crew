@@ -90,7 +90,7 @@ Cycle doc → RED → GREEN → ... → COMMIT → DONE (cycle N+1 本体フロ�
 LLMの手順スキップを機械的に防止するゲートは2箇所:
 
 1. **pre-red-gate.sh**: RED開始前。Cycle doc存在・Plan Review (pre-approval) 記録の必須項目（codex_session_id・review_attempts・verdict enumerate・unresolved_blocks・override）と reviewed_plan_hash の実照合を検証。旧形式の記録は 20260717 より前の Cycle doc だけ通す。sync-plan の実行は求めない（任意）
-2. **pre-commit-gate.sh**: COMMIT開始前。REVIEW完了・Codex review記録・retro_status・pre-red-gate の記録を検証
+2. **pre-commit-gate.sh**: COMMIT開始前。REVIEW完了・Codex review記録・retro_status・pre-red-gate の記録を検証。`.claude/dev-crew.json` に `"fail_before_fix": true` がある repo では、`fail-before-fix.sh` で変えた `tests/test-*.sh` を直す前の版（main との merge-base に重ねたもの）と今の版で流し、直す前に 1 本以上落ち、今は全部通ることを確かめる。落ちるテストの無い cycle は Progress Log の `- fail-before-fix: 対象外（<理由>）` で通す（今の版で落ちる・判定できないときは通さない）
 
 承認ゲートは「人間が判断する」場所。決定論的ゲートは「LLMが忘れる」場所。両者は補完関係にある。
 
@@ -117,4 +117,4 @@ LLMがPdMとしてフローを制御する以上、手順スキップは避け�
 | ゲート | チェック内容 | 防ぐ問題 |
 |--------|-------------|---------|
 | pre-red-gate.sh | Cycle doc, Plan Review の転記と hash | 承認前レビューの転記漏れ、承認後の plan 本文（`## Plan Review Record` より前）の書き換え、レビューなし開発 |
-| pre-commit-gate.sh | REVIEW, Codex review, retro_status, pre-red-gate の記録 | レビューなしコミット、retrospective スキップ、pre-red-gate の実行漏れ |
+| pre-commit-gate.sh | REVIEW, Codex review, retro_status, pre-red-gate の記録、直す前に落ちるテスト（有効な repo だけ） | レビューなしコミット、retrospective スキップ、pre-red-gate の実行漏れ、直す前にも通るテストでの RED |

@@ -21,6 +21,7 @@ Cycle doc の Progress Log を確認し、以下が全て満たされなけれ�
 2. **Codex review記録** (`which codex` 成功時のみ): 最後の REVIEW 節に件数の行 `- Codex review: 直す N / 人間に戻す M / 記録のみ K`（または Codex 失敗時の代行の形）がある
 3. **retro_status check**: retro_status: captured / resolved で PASS。none で BLOCK (cycle-retrospective 実行)、field 不在も BLOCK（frontmatter に `retro_status: none` を足して cycle-retrospective を実行）
 4. **pre-red-gate 記録**: Progress Log の最後の `### ... - PRE-RED GATE` entry に `- pre-red-gate: PASS`（または理由付き `OVERRIDE（...）`）がある
+5. **正本の gate**: `bash "<commit の Base directory>/../../scripts/gates/pre-commit-gate.sh" "$CYCLE_DOC"` が PASS（1〜4 に加え、`.claude/dev-crew.json` で有効にした repo では直す前に落ちるテストを確かめる）
 
 ```bash
 # 最後の `### ... - REVIEW` 見出しから次の `### ` 見出しの手前まで

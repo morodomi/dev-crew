@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- **「直す前に落ちるテスト」を COMMIT の前に gate が確かめるようにした（#320 の R2b）。** 今までは RED の「失敗を確かめた」はモデルの申告だけだった。`scripts/gates/fail-before-fix.sh` は、main との merge-base から作業ツリーまでに変わった `tests/test-*.sh` を、使い捨てのコピーの上で今の版と直す前の版（基点の clone に変えたテストを重ねたもの）で流す。今の版で全部通り、直す前に 1 本以上が FAIL の行を出して落ちれば PASS。直す前の FAIL の行を出力に載せるので、何で落ちたかを COMMIT 前に人が見られる。`pre-commit-gate.sh` の 5 番目の検査として、`.claude/dev-crew.json` のトップレベルに `"fail_before_fix": true` がある repo でだけ流れる（dev-crew 自身で有効にした。導入先の動きは変わらない）。落ちるテストを足さない cycle（文書だけ・リファクタ）は、Progress Log に `- fail-before-fix: 対象外（<理由>）` を書けば通る。今の版で落ちるとき・判定できないとき（基点が無い、リンク、index と作業ツリーの食い違い、linked worktree）は通さない。commit skill を直接起動したときも、正本の gate を流す
+
+### Changed
+
+- **pre-commit-gate の PRE-RED GATE の記録の読み取りを、FAIL-BEFORE-FIX と共有する関数にし、穴を 4 つふさいだ。** 字下げ 3 文字までの fence、fence の長さ（4 つの backtick の中の 3 つの backtick の行で閉じない）、C ロケールで U+00A0 だけの理由、Progress Log の後ろの h1 や字下げした h2 の下の記録。どれも今までは PASS の記録として数えていた
+- eval-replay.sh の clone の作り方・git の環境の外し方・リンクの検査・色の除去を `scripts/lib/replay-tree.sh` に移し、fail-before-fix.sh と共有した。eval-replay の振る舞いは変えていない
+
 ## [2.28.1] - 2026-12-12
 
 ### Fixed

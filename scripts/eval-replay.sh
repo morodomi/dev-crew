@@ -138,17 +138,10 @@ if [ -n "$only_case" ]; then
   fi
 fi
 
-# git の環境変数と利用者の設定を外して流す
-GIT_LOCAL_VARS="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git rev-parse --local-env-vars)" \
-  || die "git rev-parse --local-env-vars failed"
-SGIT_ENV=()
-for v in $GIT_LOCAL_VARS; do
-  SGIT_ENV+=(-u "$v")
-done
-SGIT_ENV+=(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1)
-sgit() {
-  env "${SGIT_ENV[@]}" git "$@"
-}
+# git の環境変数と利用者の設定を外して流す（sgit・clone・リンクの検査は共有の lib）
+# shellcheck source=lib/replay-tree.sh
+. "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/lib/replay-tree.sh" || die "cannot load lib/replay-tree.sh"
+replay_git_init || die "git rev-parse --local-env-vars failed"
 
 WORK=""
 cleanup() {
@@ -175,9 +168,7 @@ commit_exists() {
 make_tree() { # commit -> 作った checkout のパスを出力
   local c="$1" d
   d="$(mktemp -d "$WORK/t.XXXXXX")" || return 1
-  sgit clone --quiet --shared --no-checkout --template= "$root" "$d" >/dev/null 2>&1 </dev/null || return 1
-  sgit -C "$d" -c core.hooksPath=/dev/null -c advice.detachedHead=false \
-    checkout --quiet --detach "$c" >/dev/null 2>&1 </dev/null || return 1
+  replay_clone "$root" "$c" "$d" || return 1
   printf '%s\n' "$d"
 }
 
@@ -191,7 +182,7 @@ emit() { # id result detail
 
 frag_in_fail_lines() { # file fragment -> yes / no
   local plain="$1.plain"
-  LC_ALL=C sed $'s/\033\\[[0-9;]*m//g' "$1" >"$plain"
+  strip_ansi "$1" "$plain"
   FRAG="$2" LC_ALL=C awk '
     BEGIN { frag = ENVIRON["FRAG"]; n = length(frag); found = 0 }
     $0 ~ /^[[:space:]]*FAIL([[:space:]]|$)/ {
@@ -204,24 +195,6 @@ frag_in_fail_lines() { # file fragment -> yes / no
     }
     END { print (found ? "yes" : "no") }
   ' "$plain"
-}
-
-# checkout の中のパスがリンクをたどって clone の外へ書き込むのを防ぐ。親ディレクトリも自身も見る
-path_has_symlink() { # dir relpath -> リンクがあれば 0
-  local cur="$1" rest="$2" comp
-  while [ -n "$rest" ]; do
-    comp="${rest%%/*}"
-    case "$rest" in
-      */*) rest="${rest#*/}" ;;
-      *) rest="" ;;
-    esac
-    [ -n "$comp" ] || continue
-    cur="$cur/$comp"
-    if [ -L "$cur" ]; then
-      return 0
-    fi
-  done
-  return 1
 }
 
 replay_case() { # id pre fix tests fires

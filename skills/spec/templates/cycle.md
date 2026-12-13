@@ -147,6 +147,13 @@ Phase-specific content:
 - pre-red-gate: PASS
 ```
 
+- fail-before-fix の対象外（`.claude/dev-crew.json` で有効にした repo で、直す前に落ちるテストを足さない cycle だけ。pre-commit-gate が最後の entry を見る）:
+
+```
+### YYYY-MM-DD HH:MM - FAIL-BEFORE-FIX
+- fail-before-fix: 対象外（<理由>）
+```
+
 - RED: `Test code created, N tests failing`
 - GREEN: `Implementation complete, all tests passing`
 - REFACTOR: `refactor (checklist) + Verification Gate passed`
