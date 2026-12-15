@@ -22,6 +22,10 @@ PATH_RE = re.compile(r"/(Users|home)/[^/\s]+/[^./\s]")
 OPERATORS = {"&&", "||", ";", "|", "&", "(", ")", ";;", "|&"}
 TRIGGER_RE = re.compile(r"\bgit\b[^\n]*\b(commit|push)\b|\bgh\b[^\n]*\b(pr|issue)\b")
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
+# 送る ref を変えない git push のオプション。削除の push で検査を省くのは、これだけのときに限る
+PUSH_PLAIN_OPTS = {"--delete", "--quiet", "--verbose", "--dry-run", "--porcelain"}
+# 値を取らない短いオプション（-d -q -v -n）とその束ね（-qd など）
+PUSH_SHORT_CLUSTER_RE = re.compile(r"^-[dqvn]+$")
 
 
 def run_git(cwd, *args):
@@ -107,22 +111,34 @@ def option_values(args, names):
 
 def git_push_sources(top, args):
     positional = []
+    options = []
     skip = False
     for a in args:
         if skip:
             skip = False
             continue
         if a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
+            options.append(a)
             skip = True
             continue
         if a.startswith("-"):
+            options.append(a)
             continue
         positional.append(a)
+    # 削除の push は remote の ref を消すだけで内容を送らない（送る元がローカルに無いことも多い）。
+    # ただし後の --no-delete（省略形も git は受け付ける）は削除を取り消し、--tags などは送る ref を足す。
+    # 検査を省くのは、オプションが既知の無害なものだけのときに限る。それ以外は今までどおり検査する
+    plain = all(o in PUSH_PLAIN_OPTS or PUSH_SHORT_CLUSTER_RE.match(o) for o in options)
+    if plain and any(o == "--delete" or PUSH_SHORT_CLUSTER_RE.match(o) and "d" in o for o in options):
+        return []
     remote = positional[0] if positional else "origin"
     refspecs = positional[1:] or ["HEAD"]
     sources = []
     for spec in refspecs:
         spec = spec.lstrip("+")
+        # `:dst` は削除。`:` だけは matching の push なので検査する
+        if plain and spec.startswith(":") and len(spec) > 1:
+            continue
         src, _, dst = spec.partition(":")
         src = src or "HEAD"
         branch = dst or (src if src != "HEAD" else run_git(top, "rev-parse", "--abbrev-ref", "HEAD").strip())
