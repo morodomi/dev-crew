@@ -324,6 +324,32 @@ reset_repo
 git -C "$REPO" branch -q -D redir >/dev/null 2>&1
 [ -z "$tc24" ] && pass "TC-24: redirections handled" || fail "TC-24: wrong:$tc24"
 
+# TC-25: [Given] ローカルに無いブランチの削除の push（--delete・-d・:name） / [Then] 何も公開しないので通す。
+#        削除と同時に送る ref、-o の値としての --delete、matching の `:` は今までどおり検査する
+echo ""
+echo "TC-25: delete pushes publish nothing; other refspecs are still checked"
+tc25=""
+# HEAD に禁止語の commit を置く。削除の refspec を HEAD の push と読み違えると止まる
+git -C "$REPO" checkout -q -b leaky
+printf 'leaky %s\n' "$TOKEN" > "$REPO/leaky.md"
+git_q -C "$REPO" add leaky.md
+git_q -C "$REPO" commit -m "leaky"
+run_hook "$REPO" 'git push origin --delete gone'; [ "$HOOK_RC" -eq 0 ] || tc25="$tc25 long($HOOK_RC)"
+run_hook "$REPO" 'git push -d origin gone'; [ "$HOOK_RC" -eq 0 ] || tc25="$tc25 short($HOOK_RC)"
+run_hook "$REPO" 'git push origin :gone'; [ "$HOOK_RC" -eq 0 ] || tc25="$tc25 colon($HOOK_RC)"
+run_hook "$REPO" 'git push origin +:refs/heads/gone'; [ "$HOOK_RC" -eq 0 ] || tc25="$tc25 force-colon($HOOK_RC)"
+run_hook "$REPO" 'git push -qd origin gone'; [ "$HOOK_RC" -eq 0 ] || tc25="$tc25 short-cluster($HOOK_RC)"
+# 後の --no-delete（省略形を含む）で削除が取り消されると git は内容を送る。--tags などは送る ref を足す
+run_hook "$REPO" 'git push --delete --no-delete origin leaky'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 no-delete($HOOK_RC)"
+run_hook "$REPO" 'git push --delete --no-del origin leaky'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 no-delete-abbrev($HOOK_RC)"
+run_hook "$REPO" 'git push --tags origin :gone'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 tags-colon($HOOK_RC)"
+run_hook "$REPO" 'git push origin :gone leaky'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 mixed($HOOK_RC)"
+run_hook "$REPO" 'git push -o --delete origin leaky'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 option-value($HOOK_RC)"
+run_hook "$REPO" 'git push origin :'; [ "$HOOK_RC" -eq 2 ] || tc25="$tc25 matching($HOOK_RC)"
+reset_repo
+git -C "$REPO" branch -q -D leaky >/dev/null 2>&1
+[ -z "$tc25" ] && pass "TC-25: delete pushes handled" || fail "TC-25: wrong:$tc25"
+
 # TC-14: [Given] dev-crew repo の .claude/settings.json / [Then] PreToolUse(Bash) に leak-guard の hook が登録されている
 echo ""
 echo "TC-14: .claude/settings.json registers leak-guard as a PreToolUse Bash hook"

@@ -11,6 +11,10 @@
 - **pre-commit-gate の PRE-RED GATE の記録の読み取りを、FAIL-BEFORE-FIX と共有する関数にし、穴を 4 つふさいだ。** 字下げ 3 文字までの fence、fence の長さ（4 つの backtick の中の 3 つの backtick の行で閉じない）、C ロケールで U+00A0 だけの理由、Progress Log の後ろの h1 や字下げした h2 の下の記録。どれも今までは PASS の記録として数えていた
 - eval-replay.sh の clone の作り方・git の環境の外し方・リンクの検査・色の除去を `scripts/lib/replay-tree.sh` に移し、fail-before-fix.sh と共有した。eval-replay の振る舞いは変えていない
 
+### Fixed
+
+- **leak-guard が、リモートのブランチを消す push（`git push origin --delete <branch>`）を「検査できなかった」で止めていたのを直した。** 削除の push のブランチ名を送り出す元として読み、ローカルで既に消したブランチの commit を探して失敗していた。削除の push は内容を送らないので、`--delete`・`-d`（`-qd` などの束ねを含む）・`:<branch>` の refspec は検査せずに通す。ただし省くのは、ほかのオプションが送る ref を変えないもの（`-q`・`-v`・`-n`・`--porcelain`）だけのときに限る。後の `--no-delete`（省略形を含む）は削除を取り消して内容を送り、`--tags` などは送る ref を足すので、それ以外のオプションがあれば今までどおり検査する。削除と一緒に送る ref、`-o` の値としての `--delete`、`:` だけの refspec（matching の push）も今までどおり検査する
+
 ## [2.28.1] - 2026-12-12
 
 ### Fixed
