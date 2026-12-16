@@ -180,23 +180,6 @@ emit() { # id result detail
   esac
 }
 
-frag_in_fail_lines() { # file fragment -> yes / no
-  local plain="$1.plain"
-  strip_ansi "$1" "$plain"
-  FRAG="$2" LC_ALL=C awk '
-    BEGIN { frag = ENVIRON["FRAG"]; n = length(frag); found = 0 }
-    $0 ~ /^[[:space:]]*FAIL([[:space:]]|$)/ {
-      s = $0
-      while (n > 0 && (i = index(s, frag)) > 0) {
-        nxt = substr(s, i + n, 1)
-        if (nxt == "" || nxt !~ /[A-Za-z0-9]/) { found = 1; break }
-        s = substr(s, i + 1)
-      }
-    }
-    END { print (found ? "yes" : "no") }
-  ' "$plain"
-}
-
 replay_case() { # id pre fix tests fires
   local id="$1" pre="$2" fix="$3" tests="$4" fires="$5"
   local c t idx rc pre_dir fix_dir pre_failed rest pair fpath frag i found_idx pdir
