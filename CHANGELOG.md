@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.29.0] - 2026-12-16
+
 ### Added
 
 - **エージェントに事故を直させて採点する eval を足した（R1、#330）。** `scripts/eval-agent.sh` は、事故のセット（`docs/evals/incidents.tsv`）の直す前の版と不具合の 1 行を `claude -p` に渡して直させ、エージェントに見せていない直した版のテストで採点する（直った / 直らず / 判定できない、費用・turns・時間）。条件は dev-crew の文面あり/なし。文面は事故の当時のもの（今の文面には、これらの事故から学んだ直し方が入っていて答えになる）。without はファイルを残し、自動の読み込み（CLAUDE.md・AGENTS.md・.claude/rules）だけを止める。エージェントの作業ツリーは履歴の無い書き出しで、Claude Code の sandbox が書き込みと読み取り（元の repo、今の版の dev-crew、会話の記録）を閉じる。採点のテストは macOS の `sandbox-exec` の中で流す。モデルを呼ぶ前に、採点の手順で直す前の版が落ち直した版が通ることを確かめる。結果は `docs/evals/agent-runs.md`
