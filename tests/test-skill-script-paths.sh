@@ -48,6 +48,7 @@ skills/spec/reference.ja.md|spec|/../../scripts/gates/plan-lint.sh
 skills/red/SKILL.md|red|/../../scripts/gates/exspec-check.sh
 skills/red/reference.md|red|/../../scripts/gates/exspec-check.sh
 skills/learn/SKILL.md|learn|/../../scripts/tfidf-summary.sh
+skills/onboard/reference.md|onboard|/../../scripts/rules-retired.sh
 skills/review/steps-subagent.md|review|/risk-classifier.sh
 skills/review/steps-subagent.md|review|/severity-verdict.sh
 "

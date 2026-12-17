@@ -546,6 +546,20 @@ core の `rules/*.md` 全ファイルを `.claude/rules/` に identical mirror (
 
 既存ファイルの更新時は差分を表示し、個別に承認を得る。`.claude/rules/<name>.md` の差分に導入先独自の行があれば、置き換える前に `local-<name>.md` へ移すよう案内する。2-way diff では導入先の追記と上流の変更・削除を区別できないので、どの行を移すかはユーザーが判断する。
 
+### 廃止した rule の削除
+
+本体で廃止した rule は、mirror の同期では導入先から消えない。同期の後に次を流す:
+
+```bash
+bash "<onboard の Base directory>/../../scripts/rules-retired.sh" . "<onboard の Base directory>/../.."
+```
+
+rc 0 で終わったときだけ、出た行を候補として見せる（rc 2 のときは何も消さず、エラーを報告する）。「上流に無い」だけでは候補にならないので、導入先独自の rule と `local-*.md` は出ない。
+
+- `same`（本体の過去のどれかの版と同じ。導入先は手を加えていない）: 一覧にして承認を取り、消す
+- `modified`（本体のどの版とも違う。導入先が手を加えている）: `<onboard の Base directory>/../../docs/archive/rules-retired/<名前>`（廃止の直前の版）との差分を見せ、導入先の独自の行を `local-<名前>` に移すかを尋ねる。移すときは、同名の local- があればその本文と `paths:` を保ったまま末尾に足し、無ければ移行元の `paths:` を引き継いで作る。移した後に元を消す。既存の local- と移行元で paths: が違うときは、足すと適用される範囲が変わるので移さずに報告する。移さないと答えたとき、移行先がリンクのとき、書き込みに失敗したときは元を残す（残したファイルは `paths:` のとおりに自動で読み込まれ続ける）
+- `link`（途中か末端がリンク）: 触らず報告する
+
 ### local- rules（導入先独自の rule）
 
 mirror は次の onboard で本体の版に置き換わるため、導入先独自の条項を mirror ファイルに書くと消える。独自の条項は `.claude/rules/local-<name>.md` に置く。

@@ -1,6 +1,6 @@
 #!/bin/bash
 # test-local-rules-separation.sh - 導入先独自 rule(`.claude/rules/local-*.md`) を onboard の同期から
-# 守る契約と、plan-discipline の baseline 手順の一般化を pin する。
+# 守る契約を pin する。
 #
 # 節は awk で先に切り出してから grep する。BASE_DIR は env で差し替えられる（退行の実証用）。
 
@@ -73,7 +73,6 @@ ONBOARD_SKILL="$BASE_DIR/skills/onboard/SKILL.md"
 CODIFY_REF="$BASE_DIR/skills/codify-insight/reference.md"
 SPEC_SKILL="$BASE_DIR/skills/spec/SKILL.md"
 COMMIT_SKILL="$BASE_DIR/skills/commit/SKILL.md"
-PD_FILES=("$BASE_DIR/rules/plan-discipline.md" "$BASE_DIR/.claude/rules/plan-discipline.md")
 
 echo "=== local rules separation Tests ==="
 
@@ -168,53 +167,8 @@ for pair in "$SPEC_SKILL|local-plan-discipline.md" "$COMMIT_SKILL|local-git-conv
   fi
 done
 
-# TC-06
-# Given rules/plan-discipline.md と mirror
-# When ## 推奨 の baseline 行を読む
-# Then Quick Commands / Quick Start / run-tests.sh をすべて含む
-echo ""
-echo "TC-06: plan-discipline recommendation references Quick Commands, Quick Start and run-tests.sh"
-for f in "${PD_FILES[@]}"; do
-  name="${f#"$BASE_DIR"/}"
-  rec=$(section "$f" "## 推奨")
-  require_all "TC-06: $name ## 推奨" "$rec" "Quick Commands" "Quick Start" "run-tests.sh"
-done
-
-# TC-07 (negative)
-# Given 同じ 2 ファイルの ## 推奨
-# When run-tests.sh を含む行を全て調べる
-# Then どの行も Quick Commands か Quick Start も含む（run-tests.sh の無条件指示が残っていない）
-echo ""
-echo "TC-07: every run-tests.sh line in plan-discipline recommendation is tied to Quick Commands or Quick Start"
-for f in "${PD_FILES[@]}"; do
-  name="${f#"$BASE_DIR"/}"
-  rec=$(section "$f" "## 推奨")
-  if [ -z "$rec" ]; then
-    fail "TC-07: $name ## 推奨 section not found"
-    continue
-  fi
-  rt=$(grep -F "run-tests.sh" <<<"$rec" || true)
-  bad=$(grep -vF -e "Quick Commands" -e "Quick Start" <<<"$rt" || true)
-  if [ -z "$rt" ]; then
-    fail "TC-07: $name has no run-tests.sh line (TC-06 contract)"
-  elif [ -z "$bad" ]; then
-    pass "TC-07: $name run-tests.sh lines all mention Quick Commands or Quick Start"
-  else
-    fail "TC-07: $name has run-tests.sh line without Quick Commands/Quick Start"
-  fi
-done
-
-# TC-08
-# Given 同じ 2 ファイルの ## 具体例
-# When 例の注記を探す
-# Then 「dev-crew 本体の例」の注記がある
-echo ""
-echo "TC-08: plan-discipline example section is annotated as the dev-crew itself example"
-for f in "${PD_FILES[@]}"; do
-  name="${f#"$BASE_DIR"/}"
-  ex=$(section "$f" "## 具体例")
-  require_all "TC-08: $name ## 具体例" "$ex" "dev-crew 本体の例"
-done
+# TC-06〜08（plan-discipline.md の baseline 手順の文面）は、R3a で plan-discipline.md を廃止したので外した
+# （docs/cycles/20261217_1038_r3a-rules-trim.md）
 
 echo ""
 echo "PASS: $PASS, FAIL: $FAIL"

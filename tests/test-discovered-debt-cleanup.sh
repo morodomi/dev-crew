@@ -15,7 +15,8 @@ pass() { PASS=$((PASS + 1)); printf "  \033[32mPASS\033[0m %s\n" "$1"; }
 fail() { FAIL=$((FAIL + 1)); printf "  \033[31mFAIL\033[0m %s\n" "$1"; }
 
 # 対象 5 rule files (doc-mutations.md は scope 外 — 例示行が意図的に残存)
-SWEEP_FILES="agent-prompts.md plan-discipline.md review-triage.md skill-authoring.md test-patterns.md"
+# plan-discipline.md と test-patterns.md は R3a で廃止した（docs/cycles/20261217_1038_r3a-rules-trim.md）
+SWEEP_FILES="agent-prompts.md review-triage.md skill-authoring.md"
 ALIAS_PATTERN="Cycle B|eval-[0-9]|A2[ab]"
 
 # count_alias_in_dir <base_path_prefix> <tc_id>

@@ -1,11 +1,12 @@
 # dev-crew Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 ## Completed (Recent)
 
 | Date | Cycle | Type |
 |------|-------|------|
+| 2026-12-17 | 20261217_1038: r3a-rules-trim (R3a、#333。rules から検査の無い一般的な注意を削った。13 本・740 行 → 9 本・375 行。4 本を廃止し 4 本から条項を消した。消した出典 125 件は取り下げの台帳に「R3 で削った」で記録（ID ごとに別の読み方の差と突き合わせた）。導入先に残った廃止の rule を same/modified/link で出す `scripts/rules-retired.sh` を足し、onboard が削除を提案する（手を加えたものは local- への移行を尋ね、断れば残す）。消した文面を固定していた TC を外し、test-codify-rule-docs.sh の残りは test-rule-docs.sh へ。test-codify-landing TC-12 の読み方の欠陥（### 成功事例 の Decision が直前の Insight を上書き）を直した。承認前の Codex plan review は 2 回 BLOCK（override）) | refactor |
 | 2026-12-16 | 20261215_2333: r1-agent-eval (R1、#330。`scripts/eval-agent.sh` を足し、事故のセットの直す前の版と不具合の 1 行を `claude -p` に渡して直させ、見せていない直した版のテストで採点する。条件は事故の当時の dev-crew の文面あり/なし（今の文面には答えが入っている）。without はファイルを残して自動の読み込みだけを止める（消すと repo のテストが without でだけ落ちた）。作業ツリーは履歴の無い書き出し、Claude Code の sandbox と sandbox-exec で書き込みと答えの読み取りを閉じる。3 件 × 2 条件を 1 回ずつ流し、結果は条件で変わらず（1 直った・2 直らず）、費用は文面ありが 3 割多い、合計 6.58 ドル。直らずの 2 件は隠したテストが当時の書式・文言まで固定していた。FAIL の行の照合を lib に移した。承認前の Codex plan review は 2 回 BLOCK（override）。TC 17 件（test-eval-agent.sh の TC は 16 本、TC-10 は eval-replay のテスト）、変異 4 つ検出、敵対的レビューは直す 8・記録のみ 1、full suite 129 本) | feat |
 | 2026-12-13 | 20261213_2307: r2b-fail-before-fix (#320 の R2b。`scripts/gates/fail-before-fix.sh` を足し、pre-commit-gate の検査 5 として、変えた `tests/test-*.sh` を直す前の版（main との merge-base に重ねたもの）と今の版で流し、直す前に落ちて今は通ることを確かめる。`.claude/dev-crew.json` の `"fail_before_fix": true` で有効にした repo だけ（dev-crew）。落ちるテストを足さない cycle は対象外の理由で通す。eval-replay と clone の作り方を lib で共有。PRE-RED GATE の記録の読み取りの穴 4 つも同じ関数でふさいだ。この cycle 自身を有効にした gate に通した。承認前の Codex plan review は 2 回 BLOCK（override）、敵対的レビューは直す 5・記録のみ 1。R2 はこれで終わり) | feat |
 | 2026-12-10 | 20261210_1047: r2a2b-entry-docs-optional-delegation (#320 の R2a-2b。入口の文書と導入先に配るテンプレート（AGENTS・CLAUDE・README・workflow・architecture・skill-map・spec と onboard のテンプレート・sync-plan と architect の定義・doc-mutations）を「委譲は任意、sync-plan と architect は任意」にそろえた。テストは変えずに通る。onboard の更新チェックは旧い Workflow 行に上書きを提案する。承認した plan を cycle 専用のパスに写した。R2a はこれで終わり) | refactor |
@@ -27,7 +28,7 @@ Last updated: 2026-12-16
 
 ## In Progress
 
-(none)。最新のリリースは v2.29.0（2026-12-16）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 7 件で、処理は `/dev-crew:codify-insight`。
+(none)。最新のリリースは v2.29.0（2026-12-16）。未処理の振り返り（cycle-retrospective が captured にしたもの）は 8 件で、処理は `/dev-crew:codify-insight`。
 
 ## TODO
 

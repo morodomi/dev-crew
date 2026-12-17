@@ -651,50 +651,8 @@ fi
 # 条項・doc (not fixture-based; grep against the real repo files directly)
 # ===========================================================================
 
-# TC-39
-# Given: rules/agent-prompts.md (and its .claude/rules/ mirror)
-# When: grepping for the D5 completion-notification semantics
-# Then: BOTH halves are pinned verbatim (not merely "some mention exists")
-echo ""
-echo "TC-39: rules/agent-prompts.md pins BOTH halves of the completion-notification semantics (+ mirror)"
-half1='turn が終わったことを示すだけ'
-half2='background descendant の終了を保証しない'
-if grep -qF "$half1" "$BASE_DIR/rules/agent-prompts.md" \
-   && grep -qF "$half2" "$BASE_DIR/rules/agent-prompts.md" \
-   && grep -qF "$half1" "$BASE_DIR/.claude/rules/agent-prompts.md" \
-   && grep -qF "$half2" "$BASE_DIR/.claude/rules/agent-prompts.md"; then
-  pass "TC-39: both halves of the completion-notification semantics pinned in rules/agent-prompts.md and its mirror"
-else
-  fail "TC-39: both halves of the completion-notification semantics pinned in rules/agent-prompts.md and its mirror"
-fi
-
-# TC-40 (regression pin -- pre-existing content, expected to PASS already)
-# Given: rules/agent-prompts.md
-# When: grepping for the pre-existing literal
-# Then: 「読み取り並列・実行直列」「テスト実行可否」+ citation remain
-echo ""
-echo "TC-40: rules/agent-prompts.md retains the pre-existing parallel/serial literal + citation (regression pin)"
-if grep -qF "読み取り並列・実行直列" "$BASE_DIR/rules/agent-prompts.md" \
-   && grep -qF "テスト実行可否" "$BASE_DIR/rules/agent-prompts.md" \
-   && grep -qF "20260702_1200" "$BASE_DIR/rules/agent-prompts.md"; then
-  pass "TC-40: pre-existing parallel/serial literal + citation retained"
-else
-  fail "TC-40: pre-existing parallel/serial literal + citation retained"
-fi
-
-# TC-41 (regression pin -- pre-existing content, expected to PASS already)
-# Given: rules/plan-discipline.md
-# When: grepping for the pre-existing literal
-# Then: 「immutable snapshot 複製」「並行プロセスから隔離」+ citation remain
-echo ""
-echo "TC-41: rules/plan-discipline.md retains the pre-existing immutable-snapshot literal + citation (regression pin)"
-if grep -qF "immutable snapshot 複製" "$BASE_DIR/rules/plan-discipline.md" \
-   && grep -qF "並行プロセスから隔離" "$BASE_DIR/rules/plan-discipline.md" \
-   && grep -qF "20260702_1200" "$BASE_DIR/rules/plan-discipline.md"; then
-  pass "TC-41: pre-existing immutable-snapshot literal + citation retained"
-else
-  fail "TC-41: pre-existing immutable-snapshot literal + citation retained"
-fi
+# TC-39〜41・44（rules の agent-prompts.md と plan-discipline.md の文面）は、R3a でその条項とファイルを
+# 削ったので外した（docs/cycles/20261217_1038_r3a-rules-trim.md）
 
 # TC-42 (regression pin -- checked INLINE, never by invoking test-rules-mirror.sh)
 # Given: rules/*.md and .claude/rules/*.md
@@ -735,58 +693,6 @@ if [ "$rtcount" -ge 2 ] \
   pass "TC-43: AGENTS.md Quick Start fully migrated to run-tests.sh (both lines), old forms removed"
 else
   fail "TC-43: AGENTS.md Quick Start fully migrated to run-tests.sh (both lines), old forms removed (occurrences=$rtcount)"
-fi
-
-# TC-44
-# Given: rules/plan-discipline.md's '## 具体例' section (regression pin, kept
-#        from the prior TC-44), its '## 推奨' section (extended by this
-#        cycle -- Scope A: 「推奨行の direct loop を bash run-tests.sh へ」),
-#        AND its '## 出典' section (the mini-iteration REVIEW B1 fix target:
-#        both '## 具体例' and '## 出典' used to describe run-tests.sh as
-#        still containing 三者照合（A==B==C）/ 起動時掃除 after cycle
-#        20260916_1634 deleted that machinery -- doc drift the original
-#        TC-44 never pinned), checked against BOTH rules/plan-discipline.md
-#        and its .claude/rules/ mirror (test-rules-mirror.sh requires the
-#        two trees to match exactly; fixing only one half would break that
-#        contract)
-# When: inspected
-# Then: '## 具体例' still delegates to run-tests.sh (unchanged) AND no longer
-#       claims run-tests.sh currently performs 三者照合; '## 推奨' no longer
-#       recommends its own ad-hoc `for f in tests/test-*.sh` baseline loop --
-#       it too must delegate to run-tests.sh; '## 出典' no longer claims
-#       run-tests.sh currently contains 三者照合 either. All three checked in
-#       both the primary file and the mirror
-echo ""
-echo "TC-44: rules/plan-discipline.md (+ mirror) '## 具体例'/'## 推奨'/'## 出典' no longer duplicate the snapshot/baseline loop or claim the deleted 三者照合 machinery is still current"
-tc44_ok=1
-tc44_detail=""
-for f in "$BASE_DIR/rules/plan-discipline.md" "$BASE_DIR/.claude/rules/plan-discipline.md"; do
-  ex="$(section_lines "$f" "具体例")"
-  rec="$(section_lines "$f" "推奨")"
-  src="$(section_lines "$f" "出典")"
-  if printf '%s' "$ex" | grep -qF 'cp -R . "$SNAP"'; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:具体例-has-ad-hoc-loop"
-  fi
-  if ! printf '%s' "$ex" | grep -qF "run-tests.sh"; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:具体例-missing-run-tests.sh"
-  fi
-  if printf '%s' "$ex" | grep -qF "三者照合"; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:具体例-still-claims-三者照合"
-  fi
-  if printf '%s' "$rec" | grep -qF 'for f in tests/test-*.sh'; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:推奨-still-has-direct-loop"
-  fi
-  if ! printf '%s' "$rec" | grep -qF "run-tests.sh"; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:推奨-missing-run-tests.sh"
-  fi
-  if printf '%s' "$src" | grep -qF "三者照合"; then
-    tc44_ok=0; tc44_detail="$tc44_detail $f:出典-still-claims-三者照合"
-  fi
-done
-if [ "$tc44_ok" -eq 1 ]; then
-  pass "TC-44: '## 具体例' + '## 推奨' + '## 出典' (rules/ and mirror) delegate to run-tests.sh; no ad-hoc loops or stale 三者照合 claims remain"
-else
-  fail "TC-44: '## 具体例' + '## 推奨' + '## 出典' (rules/ and mirror) delegate to run-tests.sh; no ad-hoc loops or stale 三者照合 claims remain -$tc44_detail"
 fi
 
 # TC-48

@@ -1,0 +1,7 @@
+# rules/ から消したファイルの名前（1 行 1 名）。scripts/rules-retired.sh が読み、導入先の .claude/rules/ にあれば
+# onboard が削除を提案する。消す直前の版は docs/archive/rules-retired/<名前> に置く（導入先の写しと比べる基準）。
+# R3a（2026-12、docs/cycles/20261217_1038_r3a-rules-trim.md）: 検査の無い一般的な注意を削った
+test-patterns.md
+shell-scripts.md
+plan-discipline.md
+multi-file-consistency.md
