@@ -133,7 +133,7 @@ exit 0 → 結果を Progress Log に entry で書いてから RED へ。exit 1 
 
 BLOCK のときは `- pre-red-gate: BLOCK（<gate の出力のうち BLOCK: で始まる行>）` で entry を書き、直して流し直したら新しい entry を足す。plan ファイルの上書きなどで直せず BLOCK が続くときは、AskUserQuestion で人間に確かめ、承認された場合だけ `- pre-red-gate: OVERRIDE（<承認内容>）` を書く。
 
-> **MUST**: inline の awk/grep による弱チェックを直書きしない。強化された gate script が唯一の判定源（deterministic gate の単独完結原則、rules/multi-file-consistency.md 準拠）。
+> **MUST**: inline の awk/grep による弱チェックを直書きしない。強化された gate script が唯一の判定源（gate は単体で全検証を完了する）。
 
 ### RED
 

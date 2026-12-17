@@ -19,7 +19,6 @@
 # TC-13: orchestrate の 4 文書が同じ landing の呼び出しブロックを持つ。SKILL.md は 100 行以下
 # TC-13b: 導入先の形の fixture repo で Block 0 の landing ブロックを実行し整数 1 行が出る
 # TC-14: codify-insight/reference.md の Rule Tier Contract が出典の書式と台帳を挙げる
-# TC-15: rules/shell-scripts.md の frontmatter
 #
 # TC-10（GREEN 前の 66 件の突合）は一回限りの計測で、このテストには入れない。
 # `cmd | grep -q` は pipefail 下で使わず、here-string か変数経由で grep する。
@@ -39,7 +38,6 @@ REF_MD="$BASE_DIR/skills/orchestrate/reference.md"
 STEPS_SUB_MD="$BASE_DIR/skills/orchestrate/steps-subagent.md"
 STEPS_TEAMS_MD="$BASE_DIR/skills/orchestrate/steps-teams.md"
 CODIFY_REF_MD="$BASE_DIR/skills/codify-insight/reference.md"
-SHELL_RULE="$BASE_DIR/rules/shell-scripts.md"
 LEDGER="$BASE_DIR/docs/codify-withdrawn.md"
 
 TMP=$(mktemp -d)
@@ -461,6 +459,8 @@ codified_rule_nums() {
     /^### Insight [0-9]+/ {
       s = $0; sub(/^### Insight /, "", s); sub(/[^0-9].*$/, "", s); n = s; dec[n] = ""; dst[n] = ""; next
     }
+    # Insight 以外の見出し（### 成功事例 など）の Decision で直前の Insight を上書きしない（codify-landing.sh と同じ読み方）
+    /^### / { n = ""; next }
     n != "" && /^- \*\*Decision\*\*:/ { v = $0; sub(/^- \*\*Decision\*\*:[ ]*/, "", v); dec[n] = v }
     n != "" && /^- \*\*Destination\*\*:/ { v = $0; sub(/^- \*\*Destination\*\*:[ ]*/, "", v); dst[n] = v }
     END { for (k in dec) if (dec[k] ~ /^codified/ && dst[k] ~ /^rule/) print k }
@@ -592,42 +592,6 @@ elif ! grep -qF 'docs/codify-withdrawn.md' <<< "$tc14_sec"; then
   fail "TC-14: Rule Tier Contract lacks 'docs/codify-withdrawn.md'"
 else
   pass "TC-14: Rule Tier Contract names '(<cycle_id> #N)' and docs/codify-withdrawn.md"
-fi
-
-# ---------------------------------------------------------------------------
-# TC-15
-# ---------------------------------------------------------------------------
-echo ""
-echo "TC-15: rules/shell-scripts.md frontmatter"
-if [ ! -f "$SHELL_RULE" ]; then
-  fail "TC-15: rules/shell-scripts.md does not exist"
-else
-  first=$(head -1 "$SHELL_RULE")
-  # 値は行ごとに取り出し、完全一致で比べる（部分文字列だと '**/*.sh' が '**/*' に当たる）
-  vals=$(awk '
-    NR == 1 {next}
-    /^---$/ {exit}
-    /^paths:/ {p = 1; next}
-    p && /^[[:space:]]*-[[:space:]]/ {sub(/^[[:space:]]*-[[:space:]]*/, ""); gsub(/"/, ""); print; next}
-    p && /^[^[:space:]]/ {p = 0}
-  ' "$SHELL_RULE" | sed "s/'//g")
-  tc15_ok=true
-  if [ "$first" != "---" ]; then
-    fail "TC-15: line 1 is '$first' (expected '---')"; tc15_ok=false
-  fi
-  for want in '**/*.sh' 'scripts/**' 'skills/**'; do
-    if ! grep -qxF -- "$want" <<< "$vals"; then
-      fail "TC-15: paths lacks '$want'"; tc15_ok=false
-    fi
-  done
-  for bad in '**' '**/*'; do
-    if grep -qxF -- "$bad" <<< "$vals"; then
-      fail "TC-15: paths has repo-wide glob '$bad'"; tc15_ok=false
-    fi
-  done
-  if [ "$tc15_ok" = "true" ]; then
-    pass "TC-15: frontmatter starts at line 1, paths = {**/*.sh, scripts/**, skills/**} without repo-wide globs"
-  fi
 fi
 
 echo ""

@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **rules から、検査の無い一般的な注意を削った（R3a、#333）。** rules は 13 本・740 行から 9 本・375 行になった。`test-patterns.md`・`shell-scripts.md`・`plan-discipline.md`・`multi-file-consistency.md` を廃止し、`agent-prompts.md`・`doc-mutations.md`・`integration-verification.md`・`review-triage.md` から一般的な注意の条項を消した。Cycle doc の APPEND-ONLY・plan の承認後の不変・frontmatter の持ち主など dev-crew 固有の決まりと、常に読まれる git-safety・security・git-conventions は残した。R1 の eval では文面の有無で結果が変わらず費用だけが増え、文面の rule は自発的には適用されない（過去の cycle の記録）ため。消した条項が要るものだったと分かったら、文面でなく検査（gate・lint・テスト）として足す
+- 消した条項の出典（codified の insight 125 件）は `docs/codify-withdrawn.md` に「R3 で削った」で記録した。取り下げの理由に「R3 で削った」を足し、codify-insight の Rule Tier Contract も合わせた
+- spec の Step 5.5 は、導入先の `.claude/rules/local-plan-discipline.md` があれば読むだけになった
+- 消した文面を固定していたテストを外した。`tests/test-codify-rule-docs.sh` は残る rule の契約だけを `tests/test-rule-docs.sh` に移し、`tests/test-rule-agent-prompts-parallel-clause.sh` と一緒に消した
+
+### Added
+
+- **導入先に残った廃止の rule を見つける `scripts/rules-retired.sh` を足し、onboard が削除を提案する。** `scripts/rules-retired.txt` に書いた廃止の名前のうち、導入先の `.claude/rules/` にあるものを、本体の過去のどれかの版（`docs/archive/rules-retired/<名前>.sha256` に git の履歴のすべての版の hash）と同じなら `same`、どの版とも違えば `modified`、途中か末端がリンクなら `link` と出す。導入先はそれぞれ違う版で onboard しているので、最後の版とだけ比べると、手を加えていない古い写しまで `modified` になる。「上流に無い」だけでは候補にしないので、導入先独自の rule と `local-*.md` は出ない。**導入先への影響**: 次の onboard で、廃止した 4 本の削除を提案される。手を加えたファイルは独自の行を `local-<名前>` に移すかを尋ねられ、断れば残る
+
+### Fixed
+
+- `tests/test-codify-landing.sh` の TC-12 が、Codify Decisions の `### 成功事例` の後の Decision で直前の Insight を上書きして読み、正しい台帳の行を誤って落としていたのを直した（`scripts/codify-landing.sh` は以前に同じ欠陥を直していた）
+
 ## [2.29.0] - 2026-12-16
 
 ### Added

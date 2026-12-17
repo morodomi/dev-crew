@@ -24,7 +24,7 @@
 
 1. **R2 流れを軽くする**: 軽い流れを新しいコードにも標準にし、skill に書く。委譲は任意にする（使ってよい、使わなくてもよい）。「直す前に落ちるテスト」を決定論で確かめる（P4 の eval-replay と同じ考え方を cycle の中で）。旧手順 3（中を緩める）はここに吸収する。2026-12-13 時点: R2a（委譲を任意にする。gate・orchestrate・入口の文書とテンプレートの 3 段、v2.28.0）と R2b（直す前に落ちるテストを pre-commit-gate が確かめる。dev-crew だけで有効、導入先は R4）が終わり、R2 は完了。次は R1
 2. **R1 エージェントの eval を最小で作る**: 事故のセットの直す前の commit と issue の文を渡して直させ、直した後のテストが通るかと費用を比べる。2〜3 件から。R3 の前に要る。2026-12-16 時点: `scripts/eval-agent.sh` を作り、3 件 × 当時の dev-crew の文面あり/なしを 1 回ずつ流した（[docs/evals/agent-runs.md](evals/agent-runs.md)）。結果は両方の条件で同じ（1 件 直った、2 件 直らず）、費用は文面ありが 3 割多い。直らずの 2 件は対象の挙動は直していて、隠したテストが当時の書式・文言まで固定していたため。R3 で使うには、テストが不具合の 1 行で決まる挙動だけを固定するケースを選ぶ。R1 は完了、次は R3
-3. **R3 文面を削る**: rules（740 行）と skills（10,045 行）を、条件と理由の無いもの・モデルの限界から足したもの・ブースターから削る。文面を固定しているテスト（126 本中 108 本）も減らし、動きを見るテストに寄せる
+3. **R3 文面を削る**: rules（740 行）と skills（10,045 行）を、条件と理由の無いもの・モデルの限界から足したもの・ブースターから削る。文面を固定しているテスト（126 本中 108 本）も減らし、動きを見るテストに寄せる。方針は「極力削って、足りなければ足す」（2026-12-16 ユーザー決定）。消した条項が要るものだったと分かったら、文面でなく検査として足す。2026-12-17 時点: R3a（rules から一般的な注意を削る。740 → 375 行、#333）が終わった。次は R3b（skills）。その前に R1 の eval のケースを選び直す
 4. **R4 導入先に決定論の道具を渡す**: 導入先で繰り返す指摘を、その導入先の lint ルール・テストに落とす。onboard は手順を書き写さず plugin を参照させる（#247）
 5. **R5 外側のループ**: QA ループ・routine。R2〜R4 の後
 
@@ -33,7 +33,7 @@
 
 ### 手順とは別に残っていること（2026-12-09）
 
-- codified の insight の rules への反映待ちは 0 件（`scripts/codify-landing.sh . --count`）。未処理の振り返り（retro_status: captured）は 7 件（2026-12-16 時点。数え方は orchestrate の Block 0 の frontmatter の走査）。処理するときは `/dev-crew:codify-insight`
+- codified の insight の rules への反映待ちは 0 件（`scripts/codify-landing.sh . --count`）。未処理の振り返り（retro_status: captured）は 8 件（2026-12-17 時点。数え方は orchestrate の Block 0 の frontmatter の走査）。処理するときは `/dev-crew:codify-insight`
 - decision-ledger は session の記録が 30 日ほどで消えるので、それより短い間隔で `bash scripts/decision-ledger.sh record` を手で流す
 - QA ループ（定期的に検査の仕組みそのものを直す、人を介さない回）は別の作業として試行中。dev-crew に入れるか独立した plugin にするかは、2 つ目のプロジェクトで回した後に決める（R5）
 - observe-skills のログは Agent の行の大半で subagent_type が切れて取れない。直すなら個人の hook（dev-crew の外）

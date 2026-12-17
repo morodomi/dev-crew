@@ -25,28 +25,7 @@ frontmatter_of() {
   awk 'NR==1{if($0!="---") exit} NR>1 && /^---$/{exit} NR>1{print}' "$1"
 }
 
-# TC-01: rules/test-patterns.md frontmatter has paths: containing tests/**
-# Given: rules/test-patterns.md is a rule file scheduled for path-scoping
-# When:  awk extracts content between the two --- delimiters (frontmatter range)
-# Then:  the extracted text contains "tests/**"
-echo ""
-echo "TC-01: rules/test-patterns.md frontmatter has paths: with tests/**"
-FILE="$RULES_DIR/test-patterns.md"
-if [ ! -f "$FILE" ]; then
-  fail "TC-01: rules/test-patterns.md does not exist"
-else
-  # awk frontmatter scan — body content must NOT be searched (whole-file grep禁止)
-  fm_output=$(frontmatter_of "$FILE" 2>&1 || true)
-  has_paths=$(echo "$fm_output" | grep -cF "paths:" || true)
-  has_glob=$(echo "$fm_output" | grep -cF "tests/**" || true)
-  if [ "$has_paths" -ge 1 ] && [ "$has_glob" -ge 1 ]; then
-    pass "TC-01: rules/test-patterns.md frontmatter has paths: with tests/**"
-  elif [ "$has_paths" -lt 1 ]; then
-    fail "TC-01: rules/test-patterns.md frontmatter missing 'paths:' key (frontmatter not added yet?)"
-  else
-    fail "TC-01: rules/test-patterns.md frontmatter has paths: but missing 'tests/**' value"
-  fi
-fi
+# TC-01（rules/test-patterns.md の frontmatter）は、R3a で test-patterns.md を廃止したので外した
 
 # TC-02: rules/skill-authoring.md frontmatter has paths: containing skills/**
 # Given: rules/skill-authoring.md is a rule file scheduled for path-scoping
@@ -77,7 +56,7 @@ fi
 echo ""
 echo "TC-03: Both canonical files have exactly 2 '---' delimiters (balanced frontmatter)"
 TC03_PASS=true
-for fname in "test-patterns.md" "skill-authoring.md"; do
+for fname in "skill-authoring.md"; do
   fpath="$RULES_DIR/$fname"
   if [ ! -f "$fpath" ]; then
     fail "TC-03: rules/$fname does not exist"
@@ -104,7 +83,7 @@ fi
 echo ""
 echo "TC-04: .claude/rules/ mirror files are byte-identical to canonical (full-file diff)"
 TC04_PASS=true
-for fname in "test-patterns.md" "skill-authoring.md"; do
+for fname in "skill-authoring.md"; do
   canonical="$RULES_DIR/$fname"
   mirror="$CLAUDE_RULES_DIR/$fname"
   if [ ! -f "$canonical" ]; then
@@ -139,15 +118,13 @@ fi
 # When:  line-1 frontmatter and delimiter counts are inspected
 # Then:  each file has paths: docs/cycles/** and exactly two delimiters
 echo ""
-echo "TC-05: Seven cycle-scoped rules have anchored docs/cycles/** frontmatter"
+echo "TC-05: Five cycle-scoped rules have anchored docs/cycles/** frontmatter"
 TC05_PASS=true
 TC05_MISSING=""
 for fname in \
-  "plan-discipline.md" \
   "review-triage.md" \
   "integration-verification.md" \
   "agent-prompts.md" \
-  "multi-file-consistency.md" \
   "doc-mutations.md" \
   "state-ownership.md"; do
   fpath="$RULES_DIR/$fname"
@@ -166,7 +143,7 @@ for fname in \
   fi
 done
 if [ "$TC05_PASS" = "true" ]; then
-  pass "TC-05: All seven cycle-scoped rules have anchored docs/cycles/** frontmatter"
+  pass "TC-05: All five cycle-scoped rules have anchored docs/cycles/** frontmatter"
 else
   fail "TC-05: Invalid cycle-scoped frontmatter:$TC05_MISSING"
 fi
@@ -176,15 +153,13 @@ fi
 # When:  each complete file pair is compared
 # Then:  all seven pairs are byte-identical
 echo ""
-echo "TC-06: Seven cycle-scoped rule mirrors are byte-identical"
+echo "TC-06: Five cycle-scoped rule mirrors are byte-identical"
 TC06_PASS=true
 TC06_DRIFT=""
 for fname in \
-  "plan-discipline.md" \
   "review-triage.md" \
   "integration-verification.md" \
   "agent-prompts.md" \
-  "multi-file-consistency.md" \
   "doc-mutations.md" \
   "state-ownership.md"; do
   canonical="$RULES_DIR/$fname"
@@ -201,7 +176,7 @@ for fname in \
   fi
 done
 if [ "$TC06_PASS" = "true" ]; then
-  pass "TC-06: All seven cycle-scoped mirrors are byte-identical"
+  pass "TC-06: All five cycle-scoped mirrors are byte-identical"
 else
   fail "TC-06: Missing or non-identical mirror pairs:$TC06_DRIFT"
 fi
@@ -236,19 +211,19 @@ else
   fail "TC-07: Always-loaded totals exceed budgets: canonical=$canonical_always_lines/76 mirror=$mirror_always_lines/103"
 fi
 
-# TC-08: spec explicitly reads plan-discipline before planning and stays compact
-# Given: skills/spec/SKILL.md is the pre-cycle planning entry point
+# TC-08: spec reads the adopter's local-plan-discipline before planning and stays compact
+# Given: skills/spec/SKILL.md is the pre-cycle planning entry point（上流の plan-discipline.md は R3a で廃止）
 # When:  its instructions and total line count are inspected
-# Then:  an explicit plan-discipline Read exists and the file is <=100 lines
+# Then:  an explicit local-plan-discipline Read exists and the file is <=100 lines
 echo ""
-echo "TC-08: spec explicitly Reads plan-discipline and stays within 100 lines"
+echo "TC-08: spec explicitly Reads local-plan-discipline and stays within 100 lines"
 SPEC_SKILL="$BASE_DIR/skills/spec/SKILL.md"
 spec_lines=$(wc -l < "$SPEC_SKILL" | tr -d ' ')
-spec_read_count=$(grep -Ei '\.claude/rules/plan-discipline\.md.*(Read|読む|読み)' "$SPEC_SKILL" | wc -l | tr -d ' ')
+spec_read_count=$(grep -Ei '\.claude/rules/local-plan-discipline\.md.*(Read|読む|読み)' "$SPEC_SKILL" | wc -l | tr -d ' ')
 if [ "$spec_read_count" -ge 1 ] && [ "$spec_lines" -le 100 ]; then
-  pass "TC-08: spec has an explicit plan-discipline Read and is $spec_lines lines"
+  pass "TC-08: spec has an explicit local-plan-discipline Read and is $spec_lines lines"
 elif [ "$spec_read_count" -lt 1 ]; then
-  fail "TC-08: skills/spec/SKILL.md lacks an explicit plan-discipline Read"
+  fail "TC-08: skills/spec/SKILL.md lacks an explicit local-plan-discipline Read"
 else
   fail "TC-08: skills/spec/SKILL.md has $spec_lines lines, expected <=100"
 fi
